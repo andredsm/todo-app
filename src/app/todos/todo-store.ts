@@ -21,6 +21,21 @@ export class TodoStore {
     this.commit([...this.state(), { id: crypto.randomUUID(), title: trimmed, completed: false }]);
   }
 
+  /**
+   * Sets a Todo's title, trimmed. A blank title deletes the Todo instead.
+   * Unknown ids are ignored, so a draft for a Todo deleted elsewhere is discarded.
+   */
+  rename(id: string, title: string): void {
+    const todos = this.state();
+    if (!todos.some((todo) => todo.id === id)) return;
+    const trimmed = title.trim();
+    this.commit(
+      trimmed
+        ? todos.map((todo) => (todo.id === id ? { ...todo, title: trimmed } : todo))
+        : todos.filter((todo) => todo.id !== id),
+    );
+  }
+
   private commit(todos: readonly Todo[]): void {
     this.state.set(todos);
     this.storage.save(todos);

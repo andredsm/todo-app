@@ -1,0 +1,49 @@
+:host {
+  display: block;
+}
+
+.view {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.title {
+  flex: 1;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.edit-button {
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  font: inherit;
+  color: var(--color-text-muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+/* Icon via generated content so the row's text stays just the title. */
+.edit-button::before {
+  content: '\270E';
+}
+
+.edit-button:hover {
+  color: var(--color-accent);
+  border-color: var(--color-border);
+}
+
+.edit-field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: 0.25rem;
+}

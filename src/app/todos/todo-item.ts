@@ -1,0 +1,68 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  afterRenderEffect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { Todo } from './todo';
+import { TodoStore } from './todo-store';
+
+/**
+ * One row of the Todo list. Edit mode and the draft title are local UI state;
+ * changes go through TodoStore commands.
+ */
+@Component({
+  selector: 'app-todo-item',
+  templateUrl: './todo-item.html',
+  styleUrl: './todo-item.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TodoItem {
+  readonly todo = input.required<Todo>();
+
+  private readonly store = inject(TodoStore);
+  private readonly injector = inject(Injector);
+
+  protected readonly editing = signal(false);
+  /** The title being typed. Kept separately from `todo` so a list refresh doesn't overwrite it. */
+  protected readonly draft = signal('');
+  private readonly editField = viewChild<ElementRef<HTMLInputElement>>('editField');
+  private readonly editButton = viewChild<ElementRef<HTMLButtonElement>>('editButton');
+
+  constructor() {
+    afterRenderEffect(() => this.editField()?.nativeElement.focus());
+  }
+
+  protected startEditing(): void {
+    this.draft.set(this.todo().title);
+    this.editing.set(true);
+  }
+
+  /** Renames through the store; a blank draft deletes the Todo. */
+  protected save({ restoreFocus = false } = {}): void {
+    if (!this.editing()) return;
+    this.stopEditing(restoreFocus);
+    this.store.rename(this.todo().id, this.draft());
+  }
+
+  protected cancel(): void {
+    this.stopEditing(true);
+  }
+
+  // Leaving edit mode removes the focused field, which fires a blur; `editing` is
+  // already false by then, so that blur does not save a second time.
+  private stopEditing(restoreFocus: boolean): void {
+    this.editing.set(false);
+    if (restoreFocus) {
+      afterNextRender(() => this.editButton()?.nativeElement.focus(), {
+        injector: this.injector,
+      });
+    }
+  }
+}

@@ -1,0 +1,25 @@
+@if (editing()) {
+  <input
+    #editField
+    class="edit-field"
+    type="text"
+    aria-label="Edit todo"
+    autocomplete="off"
+    [value]="draft()"
+    (input)="draft.set(editField.value)"
+    (keydown.enter)="$event.preventDefault(); save({ restoreFocus: true })"
+    (keydown.escape)="cancel()"
+    (blur)="save()"
+  />
+} @else {
+  <div class="view">
+    <span class="title" (dblclick)="startEditing()">{{ todo().title }}</span>
+    <button
+      #editButton
+      type="button"
+      class="edit-button"
+      [attr.aria-label]="'Edit ' + todo().title"
+      (click)="startEditing()"
+    ></button>
+  </div>
+}
