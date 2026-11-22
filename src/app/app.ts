@@ -7,11 +7,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { TodoFooter } from './todos/todo-footer';
+import { TodoItem } from './todos/todo-item';
 import { TodoStore } from './todos/todo-store';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, TodoItem, TodoFooter],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,0 +1,18 @@
+<input
+  class="toggle"
+  type="checkbox"
+  [attr.aria-label]="'Toggle ' + todo().title"
+  [checked]="todo().completed"
+  (change)="store.toggle(todo().id)"
+/>
+<span class="title">{{ todo().title }}</span>
+<button
+  class="destroy"
+  type="button"
+  [attr.aria-label]="'Delete ' + todo().title"
+  (click)="store.delete(todo().id)"
+>
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+    <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+  </svg>
+</button>
