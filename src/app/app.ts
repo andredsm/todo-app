@@ -1,5 +1,13 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterNextRender,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { TodoStore } from './todos/todo-store';
 
 @Component({
   selector: 'app-root',
@@ -8,4 +16,16 @@ import { RouterOutlet } from '@angular/router';
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {}
+export class App {
+  protected readonly store = inject(TodoStore);
+  private readonly newTodo = viewChild.required<ElementRef<HTMLInputElement>>('newTodo');
+
+  constructor() {
+    afterNextRender(() => this.newTodo().nativeElement.focus());
+  }
+
+  protected addTodo(input: HTMLInputElement): void {
+    this.store.add(input.value);
+    input.value = '';
+  }
+}

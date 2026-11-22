@@ -1,6 +1,22 @@
 <main class="app">
   <header>
     <h1>Todos</h1>
+    <input
+      #newTodo
+      class="new-todo"
+      type="text"
+      aria-label="New todo"
+      placeholder="What needs to be done?"
+      autocomplete="off"
+      (keydown.enter)="addTodo(newTodo)"
+    />
   </header>
+  @if (store.todos().length > 0) {
+    <ul class="todo-list" aria-label="Todos">
+      @for (todo of store.todos(); track todo.id) {
+        <li>{{ todo.title }}</li>
+      }
+    </ul>
+  }
   <router-outlet />
 </main>
