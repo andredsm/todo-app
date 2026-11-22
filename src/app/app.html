@@ -14,9 +14,10 @@
   @if (store.todos().length > 0) {
     <ul class="todo-list" aria-label="Todos">
       @for (todo of store.todos(); track todo.id) {
-        <li>{{ todo.title }}</li>
+        <li><app-todo-item [todo]="todo" /></li>
       }
     </ul>
+    <app-todo-footer />
   }
   <router-outlet />
 </main>
