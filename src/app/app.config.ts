@@ -8,6 +8,6 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withHashLocation()),
-    { provide: TODO_STORAGE, useFactory: () => new LocalStorageTodoStorage(localStorage) },
+    { provide: TODO_STORAGE, useFactory: () => new LocalStorageTodoStorage(() => localStorage) },
   ],
 };
