@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Todo } from './todo';
 import { TODO_STORAGE } from './todo-storage';
 
@@ -14,6 +14,9 @@ export class TodoStore {
   /** All Todos, in the order they were added. */
   readonly todos = this.state.asReadonly();
 
+  /** How many Todos are still Active. */
+  readonly activeCount = computed(() => this.state().filter((todo) => !todo.completed).length);
+
   /** Appends a new Active Todo. Blank or whitespace-only titles are ignored. */
   add(title: string): void {
     const trimmed = title.trim();
@@ -26,14 +29,25 @@ export class TodoStore {
    * Unknown ids are ignored, so a draft for a Todo deleted elsewhere is discarded.
    */
   rename(id: string, title: string): void {
-    const todos = this.state();
-    if (!todos.some((todo) => todo.id === id)) return;
+    if (!this.state().some((todo) => todo.id === id)) return;
     const trimmed = title.trim();
+    if (!trimmed) {
+      this.delete(id);
+      return;
+    }
+    this.commit(this.state().map((todo) => (todo.id === id ? { ...todo, title: trimmed } : todo)));
+  }
+
+  /** Flips a Todo between Active and Completed. */
+  toggle(id: string): void {
     this.commit(
-      trimmed
-        ? todos.map((todo) => (todo.id === id ? { ...todo, title: trimmed } : todo))
-        : todos.filter((todo) => todo.id !== id),
+      this.state().map((todo) => (todo.id === id ? { ...todo, completed: !todo.completed } : todo)),
     );
+  }
+
+  /** Removes a Todo. */
+  delete(id: string): void {
+    this.commit(this.state().filter((todo) => todo.id !== id));
   }
 
   private commit(todos: readonly Todo[]): void {

@@ -14,19 +14,20 @@ import { Todo } from './todo';
 import { TodoStore } from './todo-store';
 
 /**
- * One row of the Todo list. Edit mode and the draft title are local UI state;
- * changes go through TodoStore commands.
+ * One row of the Todo list: completion checkbox, title, edit and delete buttons, or the
+ * edit field while editing. Edit mode and the draft title are local UI state; changes go
+ * through TodoStore commands.
  */
 @Component({
   selector: 'app-todo-item',
   templateUrl: './todo-item.html',
   styleUrl: './todo-item.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.completed]': 'todo().completed' },
 })
 export class TodoItem {
   readonly todo = input.required<Todo>();
-
-  private readonly store = inject(TodoStore);
+  protected readonly store = inject(TodoStore);
   private readonly injector = inject(Injector);
 
   protected readonly editing = signal(false);
