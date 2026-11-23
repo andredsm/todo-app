@@ -8,6 +8,7 @@ const todos: Todo[] = [
 
 describe('LocalStorageTodoStorage', () => {
   beforeEach(() => localStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
 
   it('loads an empty list when nothing is stored', () => {
     expect(new LocalStorageTodoStorage(() => localStorage).load()).toEqual({
@@ -169,13 +170,47 @@ describe('LocalStorageTodoStorage', () => {
     it.each([
       ['accessing localStorage throws', blocked],
       ['every Storage call throws', () => throwingStorage()],
-      ['writes throw', () => throwingStorage({ readable: true })],
     ])('falls back to memory without throwing (%s)', (_, getStorage) => {
       const storage = new LocalStorageTodoStorage(getStorage);
 
       expect(storage.load()).toEqual({ status: 'ok', todos: [] });
       storage.save(todos);
       expect(storage.load()).toEqual({ status: 'ok', todos });
+    });
+  });
+
+  describe('when writes throw (e.g. the quota is full)', () => {
+    it('keeps the latest Todos readable without throwing', () => {
+      const storage = new LocalStorageTodoStorage(() => throwingStorage({ readable: true }));
+
+      expect(storage.load()).toEqual({ status: 'ok', todos: [] });
+      storage.save(todos);
+      expect(storage.load()).toEqual({ status: 'ok', todos });
+    });
+
+    it('writes to localStorage again on a later save once writing works', () => {
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+
+      failNextWrite();
+      storage.save([todos[0]]);
+      storage.save(todos);
+
+      expect(new LocalStorageTodoStorage(() => localStorage).load()).toEqual({
+        status: 'ok',
+        todos,
+      });
+    });
+
+    it('still hears about changes from other tabs after a failed write', () => {
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+      const callback = vi.fn();
+      storage.onExternalChange(callback);
+
+      failNextWrite();
+      storage.save([todos[0]]);
+      dispatchStorageEvent('todos:v1', JSON.stringify({ version: 1, todos }));
+
+      expect(callback).toHaveBeenCalledExactlyOnceWith(todos);
     });
   });
 });
@@ -191,6 +226,13 @@ function dispatchStorageEvent(
 
 function blocked(): Storage {
   throw new DOMException('The operation is insecure.', 'SecurityError');
+}
+
+/** Makes the next localStorage write throw, like a momentarily full quota. */
+function failNextWrite(): void {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+  });
 }
 
 /** A Storage whose writes (and, unless readable, reads) throw, like a blocked or full localStorage. */

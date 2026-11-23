@@ -12,11 +12,14 @@ interface StoredTodos {
 /**
  * Production adapter: keeps Todos in localStorage as `{ version: 1, todos }` under `todos:v1`.
  *
- * If localStorage cannot be used (getting it, reading or writing throws, e.g. blocked storage,
- * private mode or a full quota), it silently switches to memory for the rest of the session.
+ * If localStorage cannot be used at all (getting it or reading it throws, e.g. blocked storage or
+ * private mode), it silently switches to memory for the rest of the session. A failing write
+ * (e.g. a full quota) only keeps the latest Todos in memory; later saves try localStorage again.
  */
 export class LocalStorageTodoStorage implements TodoStorage {
   private fallback: InMemoryTodoStorage | null = null;
+  /** The latest saved Todos while localStorage holds an older list because the last write failed. */
+  private unwritten: readonly Todo[] | null = null;
 
   /** `getStorage` is called on every access, so that even touching `window.localStorage` is guarded. */
   constructor(private readonly getStorage: () => Storage) {}
@@ -24,6 +27,7 @@ export class LocalStorageTodoStorage implements TodoStorage {
   /** Reports unparseable, wrong-shape or wrong-version data as corrupt and leaves it in place. */
   load(): TodoLoadResult {
     if (this.fallback) return this.fallback.load();
+    if (this.unwritten) return { status: 'ok', todos: this.unwritten };
     let raw: string | null;
     try {
       raw = this.getStorage().getItem(KEY);
@@ -37,11 +41,18 @@ export class LocalStorageTodoStorage implements TodoStorage {
 
   save(todos: readonly Todo[]): void {
     if (this.fallback) return this.fallback.save(todos);
+    let storage: Storage;
+    try {
+      storage = this.getStorage();
+    } catch {
+      return this.fallBackToMemory().save(todos);
+    }
     const stored: StoredTodos = { version: 1, todos };
     try {
-      this.getStorage().setItem(KEY, JSON.stringify(stored));
+      storage.setItem(KEY, JSON.stringify(stored));
+      this.unwritten = null;
     } catch {
-      this.fallBackToMemory().save(todos);
+      this.unwritten = todos;
     }
   }
 
@@ -49,15 +60,20 @@ export class LocalStorageTodoStorage implements TodoStorage {
    * Driven by the window `storage` event, which fires when another tab writes this storage.
    * Removing the key or clearing storage reports an empty list; corrupt data is ignored.
    * Once in the memory fallback, this tab no longer shares data, so events are ignored.
+   * Another tab's write is newer than a list this tab failed to write, so it replaces that list.
    */
   onExternalChange(callback: (todos: readonly Todo[]) => void): () => void {
+    const notify = (todos: readonly Todo[]) => {
+      this.unwritten = null;
+      callback(todos);
+    };
     const listener = (event: StorageEvent) => {
       if (this.fallback || !this.isOwnStorage(event.storageArea)) return;
-      if (event.key === null) return callback([]);
+      if (event.key === null) return notify([]);
       if (event.key !== KEY) return;
-      if (event.newValue === null) return callback([]);
+      if (event.newValue === null) return notify([]);
       const stored = parse(event.newValue);
-      if (isStoredTodos(stored)) callback(stored.todos);
+      if (isStoredTodos(stored)) notify(stored.todos);
     };
     window.addEventListener('storage', listener);
     return () => window.removeEventListener('storage', listener);
