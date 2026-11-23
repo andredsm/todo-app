@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Filter, matchesFilter } from './filter';
 import { Todo } from './todo';
 import { TODO_STORAGE } from './todo-storage';
@@ -14,6 +14,12 @@ export class TodoStore {
 
   /** All Todos, in the order they were added. */
   readonly todos = this.state.asReadonly();
+
+  constructor() {
+    // Another tab changed the stored Todos: last write wins, so take its list as-is.
+    const unsubscribe = this.storage.onExternalChange((todos) => this.state.set(todos));
+    inject(DestroyRef).onDestroy(unsubscribe);
+  }
 
   /** How many Todos are still Active. */
   readonly activeCount = computed(() => this.state().filter((todo) => !todo.completed).length);

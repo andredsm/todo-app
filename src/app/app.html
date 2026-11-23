@@ -21,15 +21,20 @@
       />
       <label for="toggle-all">Mark all as completed</label>
     </div>
-    @if (visibleTodos().length > 0) {
-      <ul class="todo-list" aria-label="Todos">
-        @for (todo of visibleTodos(); track todo.id) {
-          <li><app-todo-item [todo]="todo" /></li>
-        }
-      </ul>
-    } @else {
-      <p class="empty">{{ emptyMessage() }}</p>
-    }
+  }
+  <!-- Checked on rows() too: a row being edited stays even if another tab deleted every Todo. -->
+  @if (rows().length > 0) {
+    <ul class="todo-list" aria-label="Todos">
+      @for (todo of rows(); track todo.id) {
+        <li>
+          <app-todo-item [todo]="todo" (editingChange)="setEditing(todo.id, $event)" />
+        </li>
+      }
+    </ul>
+  } @else if (store.todos().length > 0) {
+    <p class="empty">{{ emptyMessage() }}</p>
+  }
+  @if (store.todos().length > 0) {
     <app-todo-footer />
   }
   <router-outlet />

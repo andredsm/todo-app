@@ -45,9 +45,30 @@ export class LocalStorageTodoStorage implements TodoStorage {
     }
   }
 
-  // Driven by the window `storage` event once the multi-tab ticket lands.
-  onExternalChange(): () => void {
-    return () => undefined;
+  /**
+   * Driven by the window `storage` event, which fires when another tab writes this storage.
+   * Removing the key or clearing storage reports an empty list; corrupt data is ignored.
+   * Once in the memory fallback, this tab no longer shares data, so events are ignored.
+   */
+  onExternalChange(callback: (todos: readonly Todo[]) => void): () => void {
+    const listener = (event: StorageEvent) => {
+      if (this.fallback || !this.isOwnStorage(event.storageArea)) return;
+      if (event.key === null) return callback([]);
+      if (event.key !== KEY) return;
+      if (event.newValue === null) return callback([]);
+      const stored = parse(event.newValue);
+      if (isStoredTodos(stored)) callback(stored.todos);
+    };
+    window.addEventListener('storage', listener);
+    return () => window.removeEventListener('storage', listener);
+  }
+
+  private isOwnStorage(area: Storage | null): boolean {
+    try {
+      return area === this.getStorage();
+    } catch {
+      return false;
+    }
   }
 
   private fallBackToMemory(): InMemoryTodoStorage {
