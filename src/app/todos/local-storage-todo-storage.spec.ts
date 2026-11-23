@@ -49,6 +49,12 @@ describe('LocalStorageTodoStorage', () => {
         { version: 1, todos: [{ id: 'a', title: 'x', completed: 'no' }] },
       ],
       ['a null Todo', { version: 1, todos: [null] }],
+      ['a blank title', { version: 1, todos: [{ id: 'a', title: '   ', completed: false }] }],
+      ['an empty title', { version: 1, todos: [{ id: 'a', title: '', completed: false }] }],
+      [
+        'an untrimmed title',
+        { version: 1, todos: [{ id: 'a', title: ' Buy milk ', completed: false }] },
+      ],
     ])('reports the wrong shape (%s) as corrupt', (_, value) => {
       localStorage.setItem('todos:v1', JSON.stringify(value));
 
@@ -137,6 +143,23 @@ describe('LocalStorageTodoStorage', () => {
       storage.onExternalChange(callback);
 
       dispatchStorageEvent('todos:v1', '{not json');
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('ignores Todos with blank or untrimmed titles written by another tab', () => {
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+      const callback = vi.fn();
+      storage.onExternalChange(callback);
+
+      dispatchStorageEvent(
+        'todos:v1',
+        JSON.stringify({ version: 1, todos: [{ id: 'a', title: ' ', completed: false }] }),
+      );
+      dispatchStorageEvent(
+        'todos:v1',
+        JSON.stringify({ version: 1, todos: [{ id: 'a', title: ' x', completed: false }] }),
+      );
 
       expect(callback).not.toHaveBeenCalled();
     });

@@ -98,9 +98,14 @@ function isTodo(value: unknown): value is Todo {
   return (
     isRecord(value) &&
     typeof value['id'] === 'string' &&
-    typeof value['title'] === 'string' &&
+    isValidTitle(value['title']) &&
     typeof value['completed'] === 'boolean'
   );
+}
+
+/** Titles are always stored trimmed and non-empty (see `Todo`); anything else was not written by this app. */
+function isValidTitle(value: unknown): value is string {
+  return typeof value === 'string' && value !== '' && value === value.trim();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
