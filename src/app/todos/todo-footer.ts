@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TodoStore } from './todo-store';
 
-/** Footer under the Todo list: items-left count (Filters and Clear completed come later). */
+/** Footer under the Todo list: items-left count and Filter links (Clear completed comes later). */
 @Component({
   selector: 'app-todo-footer',
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './todo-footer.html',
   styleUrl: './todo-footer.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

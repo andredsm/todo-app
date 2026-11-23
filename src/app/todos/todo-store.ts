@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Filter, matchesFilter } from './filter';
 import { Todo } from './todo';
 import { TODO_STORAGE } from './todo-storage';
 
@@ -16,6 +17,11 @@ export class TodoStore {
 
   /** How many Todos are still Active. */
   readonly activeCount = computed(() => this.state().filter((todo) => !todo.completed).length);
+
+  /** The Todos shown under a Filter, in the order they were added. Reactive when read in a signal context. */
+  filtered(filter: Filter): readonly Todo[] {
+    return this.state().filter((todo) => matchesFilter(todo, filter));
+  }
 
   /** Appends a new Active Todo. Blank or whitespace-only titles are ignored. */
   add(title: string): void {
