@@ -16,8 +16,10 @@
 .title {
   flex: 1;
   overflow-wrap: anywhere;
+  cursor: text;
 }
 
+.edit,
 .destroy {
   flex: none;
   display: inline-grid;
@@ -30,6 +32,10 @@
   cursor: pointer;
 }
 
+.edit:hover {
+  color: var(--color-accent);
+}
+
 .destroy:hover {
   color: var(--color-danger);
 }
@@ -37,4 +43,16 @@
 :host(.completed) .title {
   color: var(--color-text-muted);
   text-decoration: line-through;
+}
+
+.edit-field {
+  box-sizing: border-box;
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: 0.25rem;
 }

@@ -32,6 +32,20 @@ export class TodoStore {
     this.commit([...this.state(), { id: crypto.randomUUID(), title: trimmed, completed: false }]);
   }
 
+  /**
+   * Sets a Todo's title, trimmed. A blank title deletes the Todo instead.
+   * Unknown ids are ignored, so a draft for a Todo deleted elsewhere is discarded.
+   */
+  rename(id: string, title: string): void {
+    if (!this.state().some((todo) => todo.id === id)) return;
+    const trimmed = title.trim();
+    if (!trimmed) {
+      this.delete(id);
+      return;
+    }
+    this.commit(this.state().map((todo) => (todo.id === id ? { ...todo, title: trimmed } : todo)));
+  }
+
   /** Flips a Todo between Active and Completed. */
   toggle(id: string): void {
     this.commit(
