@@ -11,3 +11,19 @@
   font-size: 0.875rem;
   color: var(--color-text-muted);
 }
+
+.clear-completed {
+  margin-inline-start: auto;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.clear-completed:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}

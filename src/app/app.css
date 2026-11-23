@@ -44,3 +44,19 @@ h1 {
 .todo-list li + li {
   border-block-start: 1px solid var(--color-border);
 }
+
+.toggle-all {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+  padding-inline: 1rem;
+  color: var(--color-text-muted);
+}
+
+.toggle-all input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}

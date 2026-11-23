@@ -17,6 +17,14 @@ export class TodoStore {
   /** How many Todos are still Active. */
   readonly activeCount = computed(() => this.state().filter((todo) => !todo.completed).length);
 
+  /** How many Todos are Completed. */
+  readonly completedCount = computed(() => this.state().length - this.activeCount());
+
+  /** True when there is at least one Todo and every Todo is Completed. */
+  readonly allCompleted = computed(
+    () => this.state().length > 0 && this.state().every((todo) => todo.completed),
+  );
+
   /** Appends a new Active Todo. Blank or whitespace-only titles are ignored. */
   add(title: string): void {
     const trimmed = title.trim();
@@ -45,9 +53,20 @@ export class TodoStore {
     );
   }
 
+  /** If every Todo is Completed, makes them all Active; otherwise completes them all. */
+  toggleAll(): void {
+    const completed = !this.allCompleted();
+    this.commit(this.state().map((todo) => ({ ...todo, completed })));
+  }
+
   /** Removes a Todo. */
   delete(id: string): void {
     this.commit(this.state().filter((todo) => todo.id !== id));
+  }
+
+  /** Removes every Completed Todo. */
+  clearCompleted(): void {
+    this.commit(this.state().filter((todo) => !todo.completed));
   }
 
   private commit(todos: readonly Todo[]): void {
