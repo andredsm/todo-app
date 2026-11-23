@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../testing/render-app';
+import { todoTitles } from '../../testing/todo-titles';
 import { InMemoryTodoStorage } from './in-memory-todo-storage';
 
 const seeded = () =>
@@ -70,7 +71,7 @@ describe('Filters', () => {
     expect(filterLink('All')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('removes a Todo from the Active view as soon as it is completed', async () => {
+  it('removes a Todo from the Active Filter as soon as it is Completed', async () => {
     const { storage } = await renderApp({ storage: seeded(), url: '/active' });
     const user = userEvent.setup();
 
@@ -87,7 +88,7 @@ describe('Filters', () => {
     });
   });
 
-  it('removes a Todo from the Completed view as soon as it is made active', async () => {
+  it('removes a Todo from the Completed Filter as soon as it is made Active', async () => {
     await renderApp({ storage: seeded(), url: '/completed' });
     const user = userEvent.setup();
 
@@ -96,7 +97,7 @@ describe('Filters', () => {
     expect(todoTitles()).toEqual([]);
   });
 
-  it('shows a newly added Todo in the Active view but not the Completed view', async () => {
+  it('shows a newly added Todo under the Active Filter but not the Completed Filter', async () => {
     const { fixture } = await renderApp({ storage: seeded(), url: '/completed' });
     const user = userEvent.setup();
 
@@ -141,7 +142,7 @@ describe('Empty Filter messages', () => {
     expect(screen.getByText('No completed todos.')).toBeInTheDocument();
   });
 
-  it('appears as soon as the last matching Todo leaves the view', async () => {
+  it('appears as soon as the last matching Todo leaves the Filter', async () => {
     await renderApp({
       storage: new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]),
       url: '/active',
@@ -164,12 +165,4 @@ describe('Empty Filter messages', () => {
 
 function filterLink(name: string): HTMLElement {
   return within(screen.getByRole('navigation', { name: 'Filters' })).getByRole('link', { name });
-}
-
-function todoTitles(): string[] {
-  const list = screen.queryByRole('list', { name: 'Todos' });
-  if (!list) return [];
-  return within(list)
-    .queryAllByRole('listitem')
-    .map((item) => item.textContent?.trim() ?? '');
 }

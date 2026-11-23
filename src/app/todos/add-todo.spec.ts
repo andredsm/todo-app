@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/angular';
+import { screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../testing/render-app';
+import { todoTitles } from '../../testing/todo-titles';
 import { InMemoryTodoStorage } from './in-memory-todo-storage';
 
 describe('Adding Todos', () => {
@@ -69,11 +70,3 @@ describe('Adding Todos', () => {
 });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
-function todoTitles(): string[] {
-  const list = screen.queryByRole('list', { name: 'Todos' });
-  if (!list) return [];
-  return within(list)
-    .queryAllByRole('listitem')
-    .map((item) => item.textContent?.trim() ?? '');
-}

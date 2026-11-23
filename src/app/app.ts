@@ -12,13 +12,13 @@ import {
 import { RouterOutlet } from '@angular/router';
 import { Todo } from './todos/todo';
 import { TodoFooter } from './todos/todo-footer';
-import { TodoItem } from './todos/todo-item';
+import { TodoRow } from './todos/todo-row';
 import { injectRouteFilter } from './todos/route-filter';
 import { TodoStore } from './todos/todo-store';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, TodoItem, TodoFooter],
+  imports: [RouterOutlet, TodoRow, TodoFooter],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

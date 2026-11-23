@@ -20,13 +20,13 @@ import { TodoStore } from './todo-store';
  * through TodoStore commands.
  */
 @Component({
-  selector: 'app-todo-item',
-  templateUrl: './todo-item.html',
-  styleUrl: './todo-item.css',
+  selector: 'app-todo-row',
+  templateUrl: './todo-row.html',
+  styleUrl: './todo-row.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.completed]': 'todo().completed' },
 })
-export class TodoItem {
+export class TodoRow {
   readonly todo = input.required<Todo>();
   protected readonly store = inject(TodoStore);
   private readonly injector = inject(Injector);

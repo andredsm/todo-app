@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/angular';
+import { screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../testing/render-app';
+import { todoTitles } from '../../testing/todo-titles';
 import { InMemoryTodoStorage } from './in-memory-todo-storage';
 
 describe('Mark all', () => {
@@ -125,11 +126,3 @@ describe('Clear completed', () => {
     expect(screen.queryByRole('button', { name: 'Clear completed' })).not.toBeInTheDocument();
   });
 });
-
-function todoTitles(): string[] {
-  const list = screen.queryByRole('list', { name: 'Todos' });
-  if (!list) return [];
-  return within(list)
-    .queryAllByRole('listitem')
-    .map((item) => item.textContent?.trim() ?? '');
-}

@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/angular';
+import { screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../testing/render-app';
+import { todoTitles } from '../../testing/todo-titles';
 import { InMemoryTodoStorage } from './in-memory-todo-storage';
 
 describe('Multi-tab sync', () => {
@@ -98,11 +99,3 @@ describe('Multi-tab sync', () => {
     expect(storage.load()).toEqual({ status: 'ok', todos: [] });
   });
 });
-
-function todoTitles(): string[] {
-  const list = screen.queryByRole('list', { name: 'Todos' });
-  if (!list) return [];
-  return within(list)
-    .queryAllByRole('listitem')
-    .map((item) => item.textContent?.trim() ?? '');
-}

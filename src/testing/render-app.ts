@@ -1,5 +1,4 @@
 import { BrowserPlatformLocation, Location, PlatformLocation } from '@angular/common';
-import { EnvironmentProviders, Provider } from '@angular/core';
 import { render } from '@testing-library/angular';
 import { App } from '../app/app';
 import { appConfig } from '../app/app.config';
@@ -11,8 +10,6 @@ export interface RenderAppOptions {
   storage?: InMemoryTodoStorage;
   /** The route the app starts on, e.g. '/active' (the URL hash becomes `#/active`). Defaults to '/'. */
   url?: string;
-  /** Extra provider overrides; later entries win. */
-  providers?: (Provider | EnvironmentProviders)[];
 }
 
 /**
@@ -31,7 +28,6 @@ export async function renderApp(options: RenderAppOptions = {}) {
       { provide: PlatformLocation, useClass: BrowserPlatformLocation },
       { provide: Location, useClass: Location },
       { provide: TODO_STORAGE, useValue: storage },
-      ...(options.providers ?? []),
     ],
   });
   // Let the initial navigation (and any redirect) settle before the test looks at the DOM.

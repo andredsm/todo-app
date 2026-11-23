@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/angular';
+import { screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../testing/render-app';
+import { todoTitles } from '../../testing/todo-titles';
 import { InMemoryTodoStorage } from './in-memory-todo-storage';
 
 describe('Starting with corrupt stored data', () => {
@@ -20,12 +21,7 @@ describe('Starting with corrupt stored data', () => {
 
     await user.type(screen.getByRole('textbox', { name: 'New todo' }), 'Buy milk{Enter}');
 
-    const list = screen.getByRole('list', { name: 'Todos' });
-    expect(
-      within(list)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent?.trim()),
-    ).toEqual(['Buy milk']);
+    expect(todoTitles()).toEqual(['Buy milk']);
     expect(storage.load()).toEqual({
       status: 'ok',
       todos: [{ id: expect.any(String), title: 'Buy milk', completed: false }],

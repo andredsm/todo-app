@@ -1,16 +1,8 @@
 import { screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from '../../testing/render-app';
+import { todoTitles } from '../../testing/todo-titles';
 import { InMemoryTodoStorage } from './in-memory-todo-storage';
-
-function todoTitles(): string[] {
-  const list = screen.queryByRole('list', { name: 'Todos' });
-  return list
-    ? within(list)
-        .queryAllByRole('listitem')
-        .map((li) => li.textContent.trim())
-    : [];
-}
 
 describe('Labelling', () => {
   it('gives every control an accessible name', async () => {
