@@ -1,3 +1,8 @@
 <footer class="footer">
   <span class="count" role="status" aria-live="polite">{{ itemsLeft() }}</span>
+  @if (store.completedCount() > 0) {
+    <button class="clear-completed" type="button" (click)="store.clearCompleted()">
+      Clear completed
+    </button>
+  }
 </footer>
