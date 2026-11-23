@@ -12,6 +12,15 @@
     />
   </header>
   @if (store.todos().length > 0) {
+    <div class="toggle-all">
+      <input
+        id="toggle-all"
+        type="checkbox"
+        [checked]="store.allCompleted()"
+        (change)="store.toggleAll()"
+      />
+      <label for="toggle-all">Mark all as completed</label>
+    </div>
     @if (visibleTodos().length > 0) {
       <ul class="todo-list" aria-label="Todos">
         @for (todo of visibleTodos(); track todo.id) {

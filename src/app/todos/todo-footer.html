@@ -21,4 +21,9 @@
       </li>
     </ul>
   </nav>
+  @if (store.completedCount() > 0) {
+    <button class="clear-completed" type="button" (click)="store.clearCompleted()">
+      Clear completed
+    </button>
+  }
 </footer>

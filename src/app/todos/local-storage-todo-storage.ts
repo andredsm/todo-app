@@ -1,3 +1,4 @@
+import { InMemoryTodoStorage } from './in-memory-todo-storage';
 import { Todo } from './todo';
 import { TodoLoadResult, TodoStorage } from './todo-storage';
 
@@ -8,24 +9,79 @@ interface StoredTodos {
   readonly todos: readonly Todo[];
 }
 
-/** Production adapter: keeps Todos in localStorage as `{ version: 1, todos }` under `todos:v1`. */
+/**
+ * Production adapter: keeps Todos in localStorage as `{ version: 1, todos }` under `todos:v1`.
+ *
+ * If localStorage cannot be used (getting it, reading or writing throws, e.g. blocked storage,
+ * private mode or a full quota), it silently switches to memory for the rest of the session.
+ */
 export class LocalStorageTodoStorage implements TodoStorage {
-  constructor(private readonly storage: Storage) {}
+  private fallback: InMemoryTodoStorage | null = null;
 
+  /** `getStorage` is called on every access, so that even touching `window.localStorage` is guarded. */
+  constructor(private readonly getStorage: () => Storage) {}
+
+  /** Reports unparseable, wrong-shape or wrong-version data as corrupt and leaves it in place. */
   load(): TodoLoadResult {
-    const raw = this.storage.getItem(KEY);
+    if (this.fallback) return this.fallback.load();
+    let raw: string | null;
+    try {
+      raw = this.getStorage().getItem(KEY);
+    } catch {
+      return this.fallBackToMemory().load();
+    }
     if (raw === null) return { status: 'ok', todos: [] };
-    const stored = JSON.parse(raw) as StoredTodos;
-    return { status: 'ok', todos: stored.todos };
+    const stored = parse(raw);
+    return isStoredTodos(stored) ? { status: 'ok', todos: stored.todos } : { status: 'corrupt' };
   }
 
   save(todos: readonly Todo[]): void {
+    if (this.fallback) return this.fallback.save(todos);
     const stored: StoredTodos = { version: 1, todos };
-    this.storage.setItem(KEY, JSON.stringify(stored));
+    try {
+      this.getStorage().setItem(KEY, JSON.stringify(stored));
+    } catch {
+      this.fallBackToMemory().save(todos);
+    }
   }
 
   // Driven by the window `storage` event once the multi-tab ticket lands.
   onExternalChange(): () => void {
     return () => undefined;
   }
+
+  private fallBackToMemory(): InMemoryTodoStorage {
+    this.fallback ??= new InMemoryTodoStorage();
+    return this.fallback;
+  }
+}
+
+function parse(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+function isStoredTodos(value: unknown): value is StoredTodos {
+  return (
+    isRecord(value) &&
+    value['version'] === 1 &&
+    Array.isArray(value['todos']) &&
+    value['todos'].every(isTodo)
+  );
+}
+
+function isTodo(value: unknown): value is Todo {
+  return (
+    isRecord(value) &&
+    typeof value['id'] === 'string' &&
+    typeof value['title'] === 'string' &&
+    typeof value['completed'] === 'boolean'
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }
