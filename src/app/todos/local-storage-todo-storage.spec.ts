@@ -78,6 +78,70 @@ describe('LocalStorageTodoStorage', () => {
     });
   });
 
+  describe('onExternalChange', () => {
+    it('calls back with the new Todos when another tab writes "todos:v1"', () => {
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+      const callback = vi.fn();
+      storage.onExternalChange(callback);
+
+      dispatchStorageEvent('todos:v1', JSON.stringify({ version: 1, todos }));
+
+      expect(callback).toHaveBeenCalledExactlyOnceWith(todos);
+    });
+
+    it('ignores changes to other keys', () => {
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+      const callback = vi.fn();
+      storage.onExternalChange(callback);
+
+      dispatchStorageEvent('something-else', JSON.stringify({ version: 1, todos }));
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('ignores changes to another storage area', () => {
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+      const callback = vi.fn();
+      storage.onExternalChange(callback);
+
+      dispatchStorageEvent('todos:v1', JSON.stringify({ version: 1, todos }), sessionStorage);
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('stops calling back after unsubscribing', () => {
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+      const callback = vi.fn();
+      const unsubscribe = storage.onExternalChange(callback);
+
+      unsubscribe();
+      dispatchStorageEvent('todos:v1', JSON.stringify({ version: 1, todos }));
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('calls back with an empty list when another tab removes the key or clears storage', () => {
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+      const callback = vi.fn();
+      storage.onExternalChange(callback);
+
+      dispatchStorageEvent('todos:v1', null);
+      dispatchStorageEvent(null, null);
+
+      expect(callback.mock.calls).toEqual([[[]], [[]]]);
+    });
+
+    it('ignores corrupt data written by another tab', () => {
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+      const callback = vi.fn();
+      storage.onExternalChange(callback);
+
+      dispatchStorageEvent('todos:v1', '{not json');
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+  });
+
   describe('when localStorage is unavailable', () => {
     it.each([
       ['accessing localStorage throws', blocked],
@@ -92,6 +156,15 @@ describe('LocalStorageTodoStorage', () => {
     });
   });
 });
+
+/** What the browser fires in this tab when another tab changes the given Storage. */
+function dispatchStorageEvent(
+  key: string | null,
+  newValue: string | null,
+  storageArea: Storage = localStorage,
+): void {
+  window.dispatchEvent(new StorageEvent('storage', { key, newValue, storageArea }));
+}
 
 function blocked(): Storage {
   throw new DOMException('The operation is insecure.', 'SecurityError');

@@ -11,10 +11,12 @@
       (keydown.enter)="addTodo(newTodo)"
     />
   </header>
-  @if (store.todos().length > 0) {
+  @if (rows().length > 0) {
     <ul class="todo-list" aria-label="Todos">
-      @for (todo of store.todos(); track todo.id) {
-        <li><app-todo-item [todo]="todo" /></li>
+      @for (todo of rows(); track todo.id) {
+        <li>
+          <app-todo-item [todo]="todo" (editingChange)="setEditing(todo.id, $event)" />
+        </li>
       }
     </ul>
     <app-todo-footer />

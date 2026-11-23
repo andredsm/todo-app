@@ -7,6 +7,7 @@ import {
   afterRenderEffect,
   inject,
   input,
+  model,
   signal,
   viewChild,
 } from '@angular/core';
@@ -30,7 +31,8 @@ export class TodoItem {
   protected readonly store = inject(TodoStore);
   private readonly injector = inject(Injector);
 
-  protected readonly editing = signal(false);
+  /** Whether the row is in edit mode; the list watches it to keep this row while it is edited. */
+  readonly editing = model(false);
   /** The title being typed. Kept separately from `todo` so a list refresh doesn't overwrite it. */
   protected readonly draft = signal('');
   private readonly editField = viewChild<ElementRef<HTMLInputElement>>('editField');
