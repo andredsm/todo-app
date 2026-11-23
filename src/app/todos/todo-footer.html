@@ -2,23 +2,17 @@
   <span class="count" role="status" aria-live="polite">{{ itemsLeft() }}</span>
   <nav class="filters" aria-label="Filters">
     <ul>
-      <li>
-        <a
-          routerLink="/"
-          routerLinkActive="selected"
-          ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{ exact: true }"
-          >All</a
-        >
-      </li>
-      <li>
-        <a routerLink="/active" routerLinkActive="selected" ariaCurrentWhenActive="page">Active</a>
-      </li>
-      <li>
-        <a routerLink="/completed" routerLinkActive="selected" ariaCurrentWhenActive="page"
-          >Completed</a
-        >
-      </li>
+      @for (filter of filters; track filter.path) {
+        <li>
+          <a
+            [routerLink]="'/' + filter.path"
+            routerLinkActive="selected"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: true }"
+            >{{ filter.label }}</a
+          >
+        </li>
+      }
     </ul>
   </nav>
   @if (store.completedCount() > 0) {

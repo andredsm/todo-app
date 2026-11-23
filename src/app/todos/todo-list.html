@@ -1,0 +1,12 @@
+<!-- Checked on rows() too: a row being edited stays even if another tab deleted every Todo. -->
+@if (rows().length > 0) {
+  <ul class="todo-list" aria-label="Todos">
+    @for (todo of rows(); track todo.id) {
+      <li>
+        <app-todo-row [todo]="todo" (editingChange)="setEditing(todo.id, $event)" />
+      </li>
+    }
+  </ul>
+} @else if (store.hasTodos()) {
+  <p class="empty">{{ emptyMessage() }}</p>
+}

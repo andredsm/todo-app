@@ -11,7 +11,7 @@
       (keydown.enter)="addTodo(newTodo)"
     />
   </header>
-  @if (store.todos().length > 0) {
+  @if (store.hasTodos()) {
     <div class="toggle-all">
       <input
         id="toggle-all"
@@ -22,19 +22,8 @@
       <label for="toggle-all">Mark all as completed</label>
     </div>
   }
-  <!-- Checked on rows() too: a row being edited stays even if another tab deleted every Todo. -->
-  @if (rows().length > 0) {
-    <ul class="todo-list" aria-label="Todos">
-      @for (todo of rows(); track todo.id) {
-        <li>
-          <app-todo-row [todo]="todo" (editingChange)="setEditing(todo.id, $event)" />
-        </li>
-      }
-    </ul>
-  } @else if (store.todos().length > 0) {
-    <p class="empty">{{ emptyMessage() }}</p>
-  }
-  @if (store.todos().length > 0) {
+  <app-todo-list />
+  @if (store.hasTodos()) {
     <app-todo-footer />
   }
   <router-outlet />

@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { Filter, matchesFilter } from './filter';
-import { Todo } from './todo';
+import { FILTER_DEFINITIONS, Filter } from './filter';
+import { Todo, TodoId } from './todo';
 import { TODO_STORAGE } from './todo-storage';
 
 /**
@@ -21,6 +21,9 @@ export class TodoStore {
     inject(DestroyRef).onDestroy(unsubscribe);
   }
 
+  /** True when there is at least one Todo. */
+  readonly hasTodos = computed(() => this.state().length > 0);
+
   /** How many Todos are still Active. */
   readonly activeCount = computed(() => this.state().filter((todo) => !todo.completed).length);
 
@@ -29,12 +32,12 @@ export class TodoStore {
 
   /** True when there is at least one Todo and every Todo is Completed. */
   readonly allCompleted = computed(
-    () => this.state().length > 0 && this.state().every((todo) => todo.completed),
+    () => this.hasTodos() && this.state().every((todo) => todo.completed),
   );
 
   /** The Todos shown under a Filter, in the order they were added. Reactive when read in a signal context. */
   filtered(filter: Filter): readonly Todo[] {
-    return this.state().filter((todo) => matchesFilter(todo, filter));
+    return this.state().filter(FILTER_DEFINITIONS[filter].matches);
   }
 
   /** Appends a new Active Todo. Blank or whitespace-only titles are ignored. */
@@ -48,7 +51,7 @@ export class TodoStore {
    * Sets a Todo's title, trimmed. A blank title deletes the Todo instead.
    * Unknown ids are ignored, so a draft for a Todo deleted elsewhere is discarded.
    */
-  rename(id: string, title: string): void {
+  rename(id: TodoId, title: string): void {
     if (!this.state().some((todo) => todo.id === id)) return;
     const trimmed = title.trim();
     if (!trimmed) {
@@ -59,7 +62,7 @@ export class TodoStore {
   }
 
   /** Flips a Todo between Active and Completed. */
-  toggle(id: string): void {
+  toggle(id: TodoId): void {
     this.commit(
       this.state().map((todo) => (todo.id === id ? { ...todo, completed: !todo.completed } : todo)),
     );
@@ -72,7 +75,7 @@ export class TodoStore {
   }
 
   /** Removes a Todo. */
-  delete(id: string): void {
+  delete(id: TodoId): void {
     this.commit(this.state().filter((todo) => todo.id !== id));
   }
 
