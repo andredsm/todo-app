@@ -1,3 +1,29 @@
 <footer class="footer">
   <span class="count" role="status" aria-live="polite">{{ itemsLeft() }}</span>
+  <nav class="filters" aria-label="Filters">
+    <ul>
+      <li>
+        <a
+          routerLink="/"
+          routerLinkActive="selected"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+          >All</a
+        >
+      </li>
+      <li>
+        <a routerLink="/active" routerLinkActive="selected" ariaCurrentWhenActive="page">Active</a>
+      </li>
+      <li>
+        <a routerLink="/completed" routerLinkActive="selected" ariaCurrentWhenActive="page"
+          >Completed</a
+        >
+      </li>
+    </ul>
+  </nav>
+  @if (store.completedCount() > 0) {
+    <button class="clear-completed" type="button" (click)="store.clearCompleted()">
+      Clear completed
+    </button>
+  }
 </footer>
