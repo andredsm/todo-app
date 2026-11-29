@@ -1,11 +1,28 @@
 import { screen, within } from '@testing-library/angular';
 
+/*
+ * Rows are read the way assistive tech announces them: each Todo's title is the accessible name of
+ * its "Toggle {title}" checkbox, and a Parent Todo's Subtodos are the list named "Subtodos of {title}".
+ * A row being edited shows its edit field instead of the checkbox, so it is not reported.
+ */
+
+const TOGGLE = 'Toggle ';
+
 /**
- * The titles of the top-level rows in the "Todos" list, top to bottom; empty when the list is not shown.
- * Rows of Subtodos (in a list nested inside a row) are neither reported nor folded into their parent's text.
+ * The titles of the top-level Todos in the "Todos" list, top to bottom; empty when the list is not
+ * shown. Subtodos (in the "Subtodos of …" lists) are not reported.
  */
 export function todoTitles(): string[] {
-  return topLevelRows().map(ownText);
+  const list = screen.queryByRole('list', { name: 'Todos' });
+  if (!list) return [];
+  const subtodoToggles = new Set(
+    within(list)
+      .queryAllByRole('list', { name: /^Subtodos of / })
+      .flatMap((nested) => toggles(nested)),
+  );
+  return toggles(list)
+    .filter((toggle) => !subtodoToggles.has(toggle))
+    .map(titleOf);
 }
 
 /**
@@ -13,29 +30,17 @@ export function todoTitles(): string[] {
  * empty when it shows none. Fails if no such Todo is shown.
  */
 export function subtodoTitles(parentTitle: string): string[] {
-  const parent = topLevelRows().find((row) => ownText(row) === parentTitle);
-  if (!parent) throw new Error(`No top-level Todo titled "${parentTitle}" is shown`);
-  const nested = within(parent).queryByRole('list');
-  if (!nested) return [];
-  return within(nested).queryAllByRole('listitem').map(ownText);
+  if (!todoTitles().includes(parentTitle)) {
+    throw new Error(`No top-level Todo titled "${parentTitle}" is shown`);
+  }
+  const nested = screen.queryByRole('list', { name: `Subtodos of ${parentTitle}` });
+  return nested ? toggles(nested).map(titleOf) : [];
 }
 
-function topLevelRows(): HTMLElement[] {
-  const list = screen.queryByRole('list', { name: 'Todos' });
-  if (!list) return [];
-  return within(list)
-    .queryAllByRole('listitem')
-    .filter((row) => row.parentElement?.closest(LIST) === list);
+function toggles(container: HTMLElement): HTMLElement[] {
+  return within(container).queryAllByRole('checkbox', { name: (name) => name.startsWith(TOGGLE) });
 }
 
-/**
- * A row's title: its text without the text of any list nested inside it, or of the progress
- * summary, which is an image labelled for assistive tech ("x of y subtodos completed").
- */
-function ownText(row: HTMLElement): string {
-  const copy = row.cloneNode(true) as HTMLElement;
-  copy.querySelectorAll(`${LIST}, [role="img"]`).forEach((nested) => nested.remove());
-  return copy.textContent?.trim() ?? '';
+function titleOf(toggle: HTMLElement): string {
+  return (toggle.getAttribute('aria-label') ?? '').slice(TOGGLE.length);
 }
-
-const LIST = 'ul, ol, [role="list"]';
