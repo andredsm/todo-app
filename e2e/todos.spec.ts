@@ -14,7 +14,7 @@ const filterLink = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Filters' }).getByRole('link', { name });
 
 test('adds a Todo typed into the focused input', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByRole('heading', { level: 1, name: 'Todos' })).toBeVisible();
 
   const input = page.getByRole('textbox', { name: 'New todo' });
@@ -27,7 +27,7 @@ test('adds a Todo typed into the focused input', async ({ page }) => {
 });
 
 test('completing a Todo updates the items-left count', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await addTodos(page, 'Buy milk', 'Pay rent');
 
   const count = page.getByRole('status');
@@ -39,7 +39,7 @@ test('completing a Todo updates the items-left count', async ({ page }) => {
 });
 
 test('switching Filters changes the list and follows back and forward', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await addTodos(page, 'Buy milk', 'Pay rent');
   await page.getByRole('checkbox', { name: 'Toggle Pay rent' }).check();
 
@@ -67,7 +67,7 @@ test('switching Filters changes the list and follows back and forward', async ({
 });
 
 test('Todos, their completed state and the Filter survive a reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await addTodos(page, 'Buy milk', 'Pay rent');
   await page.getByRole('checkbox', { name: 'Toggle Pay rent' }).check();
   await filterLink(page, 'Completed').click();
