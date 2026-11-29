@@ -233,3 +233,50 @@ describe('Completion invariant', () => {
     expect(screen.getByLabelText('0 of 1 subtodos completed')).toHaveTextContent('0/1');
   });
 });
+
+describe('Completion invariant on data from storage', () => {
+  it('shows a stored Parent Todo as Active when it is marked Completed but has an Active Subtodo', async () => {
+    await renderApp({
+      storage: new InMemoryTodoStorage([
+        {
+          id: '1',
+          title: 'Plan the trip',
+          completed: true,
+          subtodos: [
+            { id: '1a', title: 'Book flights', completed: true },
+            { id: '1b', title: 'Book a hotel', completed: false },
+          ],
+        },
+      ]),
+    });
+
+    expect(screen.getByRole('checkbox', { name: 'Toggle Plan the trip' })).not.toBeChecked();
+    expect(screen.getByLabelText('1 of 2 subtodos completed')).toHaveTextContent('1/2');
+    expect(screen.getByRole('status')).toHaveTextContent('1 item left');
+  });
+
+  it("shows another tab's Parent Todo as Completed when it is marked Active but all its Subtodos are Completed", async () => {
+    const { storage, fixture } = await renderApp({
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Plan the trip', completed: false, subtodos: [] },
+      ]),
+    });
+
+    storage.simulateExternalChange([
+      {
+        id: '1',
+        title: 'Plan the trip',
+        completed: false,
+        subtodos: [
+          { id: '1a', title: 'Book flights', completed: true },
+          { id: '1b', title: 'Book a hotel', completed: true },
+        ],
+      },
+    ]);
+    await fixture.whenStable();
+
+    expect(screen.getByRole('checkbox', { name: 'Toggle Plan the trip' })).toBeChecked();
+    expect(screen.getByLabelText('2 of 2 subtodos completed')).toHaveTextContent('2/2');
+    expect(screen.getByRole('status')).toHaveTextContent('0 items left');
+  });
+});

@@ -16,8 +16,8 @@ export class TodoStore {
   readonly todos = this.state.asReadonly();
 
   constructor() {
-    // Another tab changed the stored Todos: last write wins, so take its list as-is.
-    const unsubscribe = this.storage.onExternalChange((todos) => this.state.set(todos));
+    // Another tab changed the stored Todos: last write wins, so take its list (made consistent).
+    const unsubscribe = this.storage.onExternalChange((todos) => this.state.set(consistent(todos)));
     inject(DestroyRef).onDestroy(unsubscribe);
   }
 
@@ -144,8 +144,16 @@ export class TodoStore {
 
   private initialTodos(): readonly Todo[] {
     const result = this.storage.load();
-    return result.status === 'ok' ? result.todos : [];
+    return result.status === 'ok' ? consistent(result.todos) : [];
   }
+}
+
+/**
+ * `todos` with each Parent Todo's state derived from its Subtodos. Stored data may contradict the
+ * invariant (written by hand, or by an older tab); the screen must never show that contradiction.
+ */
+function consistent(todos: readonly Todo[]): readonly Todo[] {
+  return todos.map((todo) => withSubtodos(todo, todo.subtodos));
 }
 
 /** The top-level Todo that has the Subtodo `id`, if any. */
