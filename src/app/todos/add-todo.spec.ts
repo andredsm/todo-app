@@ -57,6 +57,27 @@ describe('Adding Todos', () => {
     });
   });
 
+  it('adds Todos with unique ids on a plain-http page, where crypto.randomUUID is missing', async () => {
+    // Browsers only expose crypto.randomUUID in secure contexts (HTTPS or localhost).
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const storage = new InMemoryTodoStorage();
+    await renderApp({ storage });
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox', { name: 'New todo' });
+
+    await user.type(input, 'Buy milk{Enter}');
+    await user.type(input, 'Walk the dog{Enter}');
+
+    expect(todoTitles()).toEqual(['Buy milk', 'Walk the dog']);
+    const result = storage.load();
+    const ids = result.status === 'ok' ? result.todos.map((todo) => todo.id) : [];
+    expect(ids).toEqual([expect.stringMatching(UUID), expect.stringMatching(UUID)]);
+    expect(ids[0]).not.toEqual(ids[1]);
+  });
+
   it('restores saved Todos on load', async () => {
     const storage = new InMemoryTodoStorage([
       { id: '1', title: 'Walk the dog', completed: false },
