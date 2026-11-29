@@ -6,7 +6,7 @@ import { InMemoryTodoStorage } from './in-memory-todo-storage';
 import { Todo } from './todo';
 
 /** An Active parent with one Completed and one Active Subtodo, and a Completed parent. */
-const partlyDoneAndDone = (): Todo[] => [
+const activeAndCompletedParents = (): Todo[] => [
   {
     id: '1',
     title: 'Plan the trip',
@@ -49,7 +49,7 @@ describe('Items left with Subtodos', () => {
 });
 
 describe('Mark all with Subtodos', () => {
-  it('checks every Todo and Subtodo, and unchecking it reactivates them all', async () => {
+  it('completes every Todo and Subtodo, and unchecking Mark all reactivates them all', async () => {
     const storage = new InMemoryTodoStorage([
       {
         id: '1',
@@ -111,8 +111,8 @@ describe('Mark all with Subtodos', () => {
 });
 
 describe('Mark all checked state with Subtodos', () => {
-  it('tracks the top-level Todos, so it checks once the last Subtodo completes its parent', async () => {
-    await renderApp({ storage: new InMemoryTodoStorage(partlyDoneAndDone()) });
+  it('tracks the top-level Todos, so it is checked once the last Subtodo completes its parent', async () => {
+    await renderApp({ storage: new InMemoryTodoStorage(activeAndCompletedParents()) });
     const user = userEvent.setup();
     const markAll = screen.getByRole('checkbox', { name: 'Mark all as completed' });
     expect(markAll).not.toBeChecked();
@@ -127,7 +127,7 @@ describe('Mark all checked state with Subtodos', () => {
 
 describe('Clear completed with Subtodos', () => {
   it('removes a Completed parent with its Subtodos and keeps the Completed Subtodos of an Active parent', async () => {
-    const storage = new InMemoryTodoStorage(partlyDoneAndDone());
+    const storage = new InMemoryTodoStorage(activeAndCompletedParents());
     await renderApp({ storage });
     const user = userEvent.setup();
 
@@ -136,36 +136,42 @@ describe('Clear completed with Subtodos', () => {
     expect(todoTitles()).toEqual(['Plan the trip']);
     expect(subtodoTitles('Plan the trip')).toEqual(['Book flights', 'Book a hotel']);
     expect(screen.queryByText('Pack boxes')).not.toBeInTheDocument();
-    expect(storage.load()).toEqual({ status: 'ok', todos: [partlyDoneAndDone()[0]] });
+    expect(storage.load()).toEqual({ status: 'ok', todos: [activeAndCompletedParents()[0]] });
   });
 
   it('is hidden when only Subtodos of Active parents are Completed', async () => {
-    const [partlyDone] = partlyDoneAndDone();
-    await renderApp({ storage: new InMemoryTodoStorage([partlyDone]) });
+    const [activeParent] = activeAndCompletedParents();
+    await renderApp({ storage: new InMemoryTodoStorage([activeParent]) });
 
     expect(screen.queryByRole('button', { name: 'Clear completed' })).not.toBeInTheDocument();
   });
 });
 
 describe('Filters with Subtodos', () => {
-  it('shows a partly done parent under Active with all its Subtodos, Completed ones included', async () => {
-    await renderApp({ storage: new InMemoryTodoStorage(partlyDoneAndDone()), url: '/active' });
+  it('shows an Active parent under Active with all its Subtodos, Completed ones included', async () => {
+    await renderApp({
+      storage: new InMemoryTodoStorage(activeAndCompletedParents()),
+      url: '/active',
+    });
 
     expect(todoTitles()).toEqual(['Plan the trip']);
     expect(subtodoTitles('Plan the trip')).toEqual(['Book flights', 'Book a hotel']);
     expect(screen.getByRole('checkbox', { name: 'Toggle Book flights' })).toBeChecked();
   });
 
-  it('leaves a partly done parent out of Completed, and shows a Completed parent with all its Subtodos', async () => {
-    await renderApp({ storage: new InMemoryTodoStorage(partlyDoneAndDone()), url: '/completed' });
+  it('leaves an Active parent with a Completed Subtodo out of Completed, and shows a Completed parent with all its Subtodos', async () => {
+    await renderApp({
+      storage: new InMemoryTodoStorage(activeAndCompletedParents()),
+      url: '/completed',
+    });
 
     expect(todoTitles()).toEqual(['Move house']);
     expect(subtodoTitles('Move house')).toEqual(['Pack boxes', 'Hire a van']);
   });
 
   it('shows the empty-Filter message when no top-level Todo matches, even if a Subtodo would', async () => {
-    const [partlyDone] = partlyDoneAndDone();
-    await renderApp({ storage: new InMemoryTodoStorage([partlyDone]), url: '/completed' });
+    const [activeParent] = activeAndCompletedParents();
+    await renderApp({ storage: new InMemoryTodoStorage([activeParent]), url: '/completed' });
 
     expect(screen.getByText('No completed todos.')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Todos' })).not.toBeInTheDocument();
