@@ -66,17 +66,30 @@ export class TodoStore {
   }
 
   /**
-   * Sets a Todo's title, trimmed. A blank title deletes the Todo instead.
-   * Unknown ids are ignored, so a draft for a Todo deleted elsewhere is discarded.
+   * Sets a Todo's or Subtodo's title, trimmed. A blank title deletes it instead.
+   * Unknown ids are ignored, so a draft for a Todo or Subtodo deleted elsewhere is discarded.
    */
   rename(id: TodoId, title: string): void {
-    if (!this.state().some((todo) => todo.id === id)) return;
+    const todos = this.state();
+    const parent = parentOf(todos, id);
+    if (!parent && !todos.some((todo) => todo.id === id)) return;
     const trimmed = title.trim();
     if (!trimmed) {
       this.delete(id);
       return;
     }
-    this.commit(this.state().map((todo) => (todo.id === id ? { ...todo, title: trimmed } : todo)));
+    this.commit(
+      todos.map((todo) => {
+        if (todo.id === id) return { ...todo, title: trimmed };
+        if (todo !== parent) return todo;
+        return {
+          ...todo,
+          subtodos: todo.subtodos.map((subtodo) =>
+            subtodo.id === id ? { ...subtodo, title: trimmed } : subtodo,
+          ),
+        };
+      }),
+    );
   }
 
   /** Flips a Todo or Subtodo between Active and Completed. */
@@ -101,9 +114,19 @@ export class TodoStore {
     this.commit(this.state().map((todo) => ({ ...todo, completed })));
   }
 
-  /** Removes a Todo. */
+  /**
+   * Removes a Todo, with all its Subtodos, or removes a Subtodo from its parent. A parent left with
+   * only Completed Subtodos becomes Completed; one left with none keeps its state.
+   */
   delete(id: TodoId): void {
-    this.commit(this.state().filter((todo) => todo.id !== id));
+    const todos = this.state();
+    const parent = parentOf(todos, id);
+    if (!parent) {
+      this.commit(todos.filter((todo) => todo.id !== id));
+      return;
+    }
+    const subtodos = parent.subtodos.filter((subtodo) => subtodo.id !== id);
+    this.commit(todos.map((todo) => (todo === parent ? withSubtodos(todo, subtodos) : todo)));
   }
 
   /** Removes every Completed Todo. */
@@ -120,6 +143,11 @@ export class TodoStore {
     const result = this.storage.load();
     return result.status === 'ok' ? result.todos : [];
   }
+}
+
+/** The top-level Todo that has the Subtodo `id`, if any. */
+function parentOf(todos: readonly Todo[], id: TodoId): Todo | undefined {
+  return todos.find((todo) => todo.subtodos.some((subtodo) => subtodo.id === id));
 }
 
 /*
