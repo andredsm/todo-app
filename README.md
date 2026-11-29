@@ -2,7 +2,7 @@
 
 A small todo app showing modern Angular: standalone components, signals, zoneless change detection and strict TypeScript, with no state library.
 
-**Live:** https://andredsm.github.io/todo-app/
+**Live:** http://www.andredsm.com/todo-app/
 
 ## Development
 
