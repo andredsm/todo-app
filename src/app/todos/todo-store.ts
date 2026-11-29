@@ -108,10 +108,13 @@ export class TodoStore {
     );
   }
 
-  /** If every Todo is Completed, makes them all Active; otherwise completes them all. */
+  /**
+   * If every Todo is Completed, makes them all Active; otherwise completes them all.
+   * Each Todo's Subtodos follow it.
+   */
   toggleAll(): void {
     const completed = !this.allCompleted();
-    this.commit(this.state().map((todo) => ({ ...todo, completed })));
+    this.commit(this.state().map((todo) => withCompleted(todo, completed)));
   }
 
   /**
