@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 test('has no axe violations in the light and dark themes', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   const input = page.getByRole('textbox', { name: 'New todo' });
   for (const title of ['Buy milk', 'Pay rent']) {
     await input.fill(title);
