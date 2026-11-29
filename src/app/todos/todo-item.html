@@ -1,4 +1,4 @@
-<app-todo-row [todo]="todo()" (editingChange)="editingChange.emit($event)">
+<app-todo-row [todo]="todo()" [(editing)]="editing">
   @if (todo().subtodos.length > 0) {
     <span
       class="progress"
@@ -31,10 +31,12 @@
     (keydown.escape)="closeField()"
   />
 }
-@if (todo().subtodos.length > 0) {
+@if (subtodoRows().length > 0) {
   <ul class="subtodo-list" [attr.aria-label]="'Subtodos of ' + todo().title">
-    @for (subtodo of todo().subtodos; track subtodo.id) {
-      <li><app-todo-row [todo]="subtodo" /></li>
+    @for (subtodo of subtodoRows(); track subtodo.id) {
+      <li>
+        <app-todo-row [todo]="subtodo" (editingChange)="setSubtodoEditing(subtodo.id, $event)" />
+      </li>
     }
   </ul>
 }
