@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Subtodo } from './todo';
+import { TodoFields } from './todo';
 import { TodoStore } from './todo-store';
 
 /**
@@ -27,7 +27,7 @@ import { TodoStore } from './todo-store';
   host: { '[class.completed]': 'todo().completed' },
 })
 export class TodoRow {
-  readonly todo = input.required<Subtodo>();
+  readonly todo = input.required<TodoFields>();
   protected readonly store = inject(TodoStore);
   private readonly injector = inject(Injector);
 

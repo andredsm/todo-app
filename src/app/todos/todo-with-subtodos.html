@@ -31,11 +31,11 @@
     (keydown.escape)="closeField()"
   />
 }
-@if (subtodoRows().length > 0) {
+@if (subtodoRows.rows().length > 0) {
   <ul class="subtodo-list" [attr.aria-label]="'Subtodos of ' + todo().title">
-    @for (subtodo of subtodoRows(); track subtodo.id) {
+    @for (subtodo of subtodoRows.rows(); track subtodo.id) {
       <li>
-        <app-todo-row [todo]="subtodo" (editingChange)="setSubtodoEditing(subtodo.id, $event)" />
+        <app-todo-row [todo]="subtodo" (editingChange)="subtodoRows.setHeld(subtodo.id, $event)" />
       </li>
     }
   </ul>

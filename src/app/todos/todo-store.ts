@@ -35,6 +35,11 @@ export class TodoStore {
     () => this.hasTodos() && this.state().every((todo) => todo.completed),
   );
 
+  /** True when a top-level Todo `id` exists. Reactive when read in a signal context. */
+  has(id: TodoId): boolean {
+    return this.state().some((todo) => todo.id === id);
+  }
+
   /** The Todos shown under a Filter, in the order they were added. Reactive when read in a signal context. */
   filtered(filter: Filter): readonly Todo[] {
     return this.state().filter(FILTER_DEFINITIONS[filter].matches);
@@ -56,7 +61,7 @@ export class TodoStore {
    */
   addSubtodo(parentId: TodoId, title: string): void {
     const trimmed = title.trim();
-    if (!trimmed || !this.state().some((todo) => todo.id === parentId)) return;
+    if (!trimmed || !this.has(parentId)) return;
     const subtodo = { id: newTodoId(), title: trimmed, completed: false };
     this.commit(
       this.state().map((todo) =>
@@ -72,7 +77,7 @@ export class TodoStore {
   rename(id: TodoId, title: string): void {
     const todos = this.state();
     const parent = parentOf(todos, id);
-    if (!parent && !todos.some((todo) => todo.id === id)) return;
+    if (!parent && !this.has(id)) return;
     const trimmed = title.trim();
     if (!trimmed) {
       this.delete(id);
@@ -82,28 +87,23 @@ export class TodoStore {
       todos.map((todo) => {
         if (todo.id === id) return { ...todo, title: trimmed };
         if (todo !== parent) return todo;
-        return {
-          ...todo,
-          subtodos: todo.subtodos.map((subtodo) =>
-            subtodo.id === id ? { ...subtodo, title: trimmed } : subtodo,
-          ),
-        };
+        return withSubtodoUpdated(todo, id, (subtodo) => ({ ...subtodo, title: trimmed }));
       }),
     );
   }
 
   /** Flips a Todo or Subtodo between Active and Completed. */
   toggle(id: TodoId): void {
+    const todos = this.state();
+    const parent = parentOf(todos, id);
     this.commit(
-      this.state().map((todo) => {
+      todos.map((todo) => {
         if (todo.id === id) return withCompleted(todo, !todo.completed);
-        if (!todo.subtodos.some((subtodo) => subtodo.id === id)) return todo;
-        return withSubtodos(
-          todo,
-          todo.subtodos.map((subtodo) =>
-            subtodo.id === id ? { ...subtodo, completed: !subtodo.completed } : subtodo,
-          ),
-        );
+        if (todo !== parent) return todo;
+        return withSubtodoUpdated(todo, id, (subtodo) => ({
+          ...subtodo,
+          completed: !subtodo.completed,
+        }));
       }),
     );
   }
@@ -148,6 +148,19 @@ export class TodoStore {
   }
 }
 
+/** The top-level Todo that has the Subtodo `id`, if any. */
+function parentOf(todos: readonly Todo[], id: TodoId): Todo | undefined {
+  return todos.find((todo) => todo.subtodos.some((subtodo) => subtodo.id === id));
+}
+
+/*
+ * The completion invariant (ADR 0004): a Parent Todo is Completed exactly when all its Subtodos are.
+ * Every change to a Todo's Subtodos (adding, removing, renaming or toggling one) and every change to
+ * a top-level Todo's state builds the new Todo through `withSubtodos` or `withCompleted`, and data
+ * from storage passes through `consistent`, so the invariant is enforced here and nowhere else. Other
+ * changes (a top-level title, adding or removing a whole Todo) leave every Todo's state as it is.
+ */
+
 /**
  * `todos` with each Parent Todo's state derived from its Subtodos. Stored data may contradict the
  * invariant (written by hand, or by an older tab); the screen must never show that contradiction.
@@ -156,16 +169,13 @@ function consistent(todos: readonly Todo[]): readonly Todo[] {
   return todos.map((todo) => withSubtodos(todo, todo.subtodos));
 }
 
-/** The top-level Todo that has the Subtodo `id`, if any. */
-function parentOf(todos: readonly Todo[], id: TodoId): Todo | undefined {
-  return todos.find((todo) => todo.subtodos.some((subtodo) => subtodo.id === id));
+/** `todo` with its Subtodo `id` replaced by `update(subtodo)`, its state derived as in `withSubtodos`. */
+function withSubtodoUpdated(todo: Todo, id: TodoId, update: (subtodo: Subtodo) => Subtodo): Todo {
+  return withSubtodos(
+    todo,
+    todo.subtodos.map((subtodo) => (subtodo.id === id ? update(subtodo) : subtodo)),
+  );
 }
-
-/*
- * The completion invariant (ADR 0004): a Parent Todo is Completed exactly when all its Subtodos are.
- * Every command that changes a Subtodo, or a parent with Subtodos, builds the new Todo through one of
- * these two functions, so the invariant is enforced here and nowhere else.
- */
 
 /**
  * `todo` with its Subtodos replaced by `subtodos`, its state derived from theirs. With no Subtodos

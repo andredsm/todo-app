@@ -1,12 +1,40 @@
-import { Subtodo, TodoId } from './todo';
+import { Signal, computed, linkedSignal, signal } from '@angular/core';
+import { TodoFields, TodoId } from './todo';
 
-/**
- * The edit-conflict policy for a list of rows: `rows` as they now are, plus every row in `heldIds`
- * that has left them (another tab deleted it, or it no longer matches the Filter), put back at its
- * position in `previousRows`. A row is held while it has input in progress (an open edit draft, an
- * open "add subtodo" field), so a refresh never takes that input away from under the user.
+/*
+ * The edit-conflict policy for a list of rows. A row is "held" while the user has input open in it
+ * (an edit draft, an open "add subtodo" field). A held row stays on screen even when a refresh
+ * would remove it (another tab deleted it, or it no longer matches the Filter), so the user's input
+ * is never taken away from under them.
  */
-export function keepHeldRows<T extends Subtodo>(
+
+/** A list of rows that keeps its held rows on screen (see above). */
+export interface HeldRows<T extends TodoFields> {
+  /** The rows to show: the source rows, plus every held row that left them, at its last position. */
+  readonly rows: Signal<readonly T[]>;
+  /** True while at least one row is held. */
+  readonly anyHeld: Signal<boolean>;
+  /** Marks the row `id` as held, or releases it. */
+  setHeld(id: TodoId, held: boolean): void;
+}
+
+/** Creates the held-rows state for the rows read from `source`. */
+export function heldRows<T extends TodoFields>(source: () => readonly T[]): HeldRows<T> {
+  const heldIds = signal<ReadonlySet<TodoId>>(new Set());
+  const rows = linkedSignal<{ rows: readonly T[]; heldIds: ReadonlySet<TodoId> }, readonly T[]>({
+    source: () => ({ rows: source(), heldIds: heldIds() }),
+    computation: ({ rows, heldIds }, previous) =>
+      keepHeldRows(rows, heldIds, previous?.value ?? []),
+  });
+  return {
+    rows: rows.asReadonly(),
+    anyHeld: computed(() => heldIds().size > 0),
+    setHeld: (id, held) => heldIds.update((ids) => withIdPresent(ids, id, held)),
+  };
+}
+
+/** `rows`, plus every row in `heldIds` that has left them, put back at its position in `previousRows`. */
+function keepHeldRows<T extends TodoFields>(
   rows: readonly T[],
   heldIds: ReadonlySet<TodoId>,
   previousRows: readonly T[],
@@ -20,11 +48,15 @@ export function keepHeldRows<T extends Subtodo>(
   return result;
 }
 
-/** `ids` with `id` added when `held`, or removed when not. */
-export function withHeld(ids: ReadonlySet<TodoId>, id: TodoId, held: boolean): ReadonlySet<TodoId> {
-  if (held === ids.has(id)) return ids;
+/** `ids` with `id` added when `present`, or removed when not; the same set if nothing changes. */
+function withIdPresent(
+  ids: ReadonlySet<TodoId>,
+  id: TodoId,
+  present: boolean,
+): ReadonlySet<TodoId> {
+  if (present === ids.has(id)) return ids;
   const next = new Set(ids);
-  if (held) next.add(id);
+  if (present) next.add(id);
   else next.delete(id);
   return next;
 }

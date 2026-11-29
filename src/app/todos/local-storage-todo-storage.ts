@@ -1,5 +1,5 @@
 import { InMemoryTodoStorage } from './in-memory-todo-storage';
-import { Subtodo, Todo } from './todo';
+import { Subtodo, Todo, TodoFields } from './todo';
 import { TodoLoadResult, TodoStorage } from './todo-storage';
 
 const KEY = 'todos:v2';
@@ -13,7 +13,7 @@ interface StoredTodos {
 
 interface StoredTodosV1 {
   readonly version: 1;
-  readonly todos: readonly Subtodo[];
+  readonly todos: readonly TodoFields[];
 }
 
 /**
@@ -153,7 +153,7 @@ function isSubtodo(value: unknown): value is Subtodo {
 }
 
 /** The fields every Todo and Subtodo shares: a string id, a valid title and a boolean `completed`. */
-function hasTodoFields(value: unknown): value is Record<string, unknown> & Subtodo {
+function hasTodoFields(value: unknown): value is Record<string, unknown> & TodoFields {
   return (
     isRecord(value) &&
     typeof value['id'] === 'string' &&
