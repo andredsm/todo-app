@@ -3,7 +3,7 @@
   <ul class="todo-list" aria-label="Todos">
     @for (todo of rows(); track todo.id) {
       <li>
-        <app-todo-row [todo]="todo" (editingChange)="setEditing(todo.id, $event)" />
+        <app-todo-item [todo]="todo" (editingChange)="setEditing(todo.id, $event)" />
       </li>
     }
   </ul>

@@ -9,17 +9,17 @@ import {
 import { FILTER_DEFINITIONS } from './filter';
 import { injectRouteFilter } from './route-filter';
 import { Todo, TodoId } from './todo';
-import { TodoRow } from './todo-row';
+import { TodoItem } from './todo-item';
 import { TodoStore } from './todo-store';
 
 /**
- * The Todos shown under the current Filter, one TodoRow each, or the Filter's empty message
+ * The top-level Todos shown under the current Filter, one TodoItem each, or the Filter's empty message
  * when Todos exist but none match. Also owns the edit-conflict policy: a row being edited
  * stays on screen even if another tab deletes its Todo or moves it out of the Filter.
  */
 @Component({
   selector: 'app-todo-list',
-  imports: [TodoRow],
+  imports: [TodoItem],
   templateUrl: './todo-list.html',
   styleUrl: './todo-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

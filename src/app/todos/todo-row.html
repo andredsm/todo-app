@@ -20,6 +20,8 @@
     (change)="store.toggle(todo().id)"
   />
   <span class="title" (dblclick)="startEditing()">{{ todo().title }}</span>
+  <!-- Controls only a top-level Todo has (progress summary, "add subtodo"), supplied by TodoItem. -->
+  <ng-content />
   <button
     #editButton
     class="edit"

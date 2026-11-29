@@ -51,6 +51,21 @@ export class TodoStore {
   }
 
   /**
+   * Appends a new Active Subtodo to the Todo `parentId`. Blank or whitespace-only titles are
+   * ignored, as is a parent that no longer exists.
+   */
+  addSubtodo(parentId: TodoId, title: string): void {
+    const trimmed = title.trim();
+    if (!trimmed || !this.state().some((todo) => todo.id === parentId)) return;
+    const subtodo = { id: newTodoId(), title: trimmed, completed: false };
+    this.commit(
+      this.state().map((todo) =>
+        todo.id === parentId ? { ...todo, subtodos: [...todo.subtodos, subtodo] } : todo,
+      ),
+    );
+  }
+
+  /**
    * Sets a Todo's title, trimmed. A blank title deletes the Todo instead.
    * Unknown ids are ignored, so a draft for a Todo deleted elsewhere is discarded.
    */
