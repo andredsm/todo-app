@@ -7,12 +7,14 @@ import { InMemoryTodoStorage } from './in-memory-todo-storage';
 describe('Multi-tab sync', () => {
   it('shows the list another tab saved', async () => {
     const { storage, fixture } = await renderApp({
-      storage: new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]),
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      ]),
     });
 
     storage.simulateExternalChange([
-      { id: '1', title: 'Buy milk', completed: true },
-      { id: '2', title: 'Pay rent', completed: false },
+      { id: '1', title: 'Buy milk', completed: true, subtodos: [] },
+      { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
     ]);
     await fixture.whenStable();
 
@@ -23,15 +25,17 @@ describe('Multi-tab sync', () => {
 
   it('keeps an edit open, with its draft, while the list refreshes behind it', async () => {
     const { storage, fixture } = await renderApp({
-      storage: new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]),
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      ]),
     });
     const user = userEvent.setup();
     await user.dblClick(screen.getByText('Buy milk'));
     await user.type(screen.getByRole('textbox', { name: 'Edit todo' }), ' and eggs');
 
     storage.simulateExternalChange([
-      { id: '1', title: 'Buy cheese', completed: true },
-      { id: '2', title: 'Pay rent', completed: false },
+      { id: '1', title: 'Buy cheese', completed: true, subtodos: [] },
+      { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
     ]);
     await fixture.whenStable();
 
@@ -45,8 +49,8 @@ describe('Multi-tab sync', () => {
     expect(storage.load()).toEqual({
       status: 'ok',
       todos: [
-        { id: '1', title: 'Buy milk and eggs', completed: true },
-        { id: '2', title: 'Pay rent', completed: false },
+        { id: '1', title: 'Buy milk and eggs', completed: true, subtodos: [] },
+        { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
       ],
     });
   });
@@ -57,15 +61,17 @@ describe('Multi-tab sync', () => {
   ])('quietly discards a draft saved by %s after another tab deleted its Todo', async (_, keys) => {
     const { storage, fixture } = await renderApp({
       storage: new InMemoryTodoStorage([
-        { id: '1', title: 'Buy milk', completed: false },
-        { id: '2', title: 'Pay rent', completed: false },
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+        { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
       ]),
     });
     const user = userEvent.setup();
     await user.dblClick(screen.getByText('Buy milk'));
     await user.type(screen.getByRole('textbox', { name: 'Edit todo' }), ' and eggs');
 
-    storage.simulateExternalChange([{ id: '2', title: 'Pay rent', completed: false }]);
+    storage.simulateExternalChange([
+      { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
+    ]);
     await fixture.whenStable();
 
     expect(screen.getByRole('textbox', { name: 'Edit todo' })).toHaveFocus();
@@ -77,13 +83,15 @@ describe('Multi-tab sync', () => {
     expect(todoTitles()).toEqual(['Pay rent']);
     expect(storage.load()).toEqual({
       status: 'ok',
-      todos: [{ id: '2', title: 'Pay rent', completed: false }],
+      todos: [{ id: '2', title: 'Pay rent', completed: false, subtodos: [] }],
     });
   });
 
   it('keeps an edit open even when another tab deleted every Todo', async () => {
     const { storage, fixture } = await renderApp({
-      storage: new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]),
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      ]),
     });
     const user = userEvent.setup();
     await user.dblClick(screen.getByText('Buy milk'));

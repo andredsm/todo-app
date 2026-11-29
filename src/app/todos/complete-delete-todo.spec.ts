@@ -6,7 +6,9 @@ import { InMemoryTodoStorage } from './in-memory-todo-storage';
 
 describe('Completing Todos', () => {
   it('marks a Todo completed and back to active with its labelled checkbox', async () => {
-    const storage = new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]);
+    const storage = new InMemoryTodoStorage([
+      { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+    ]);
     await renderApp({ storage });
     const user = userEvent.setup();
     const checkbox = screen.getByRole('checkbox', { name: 'Toggle Buy milk' });
@@ -17,7 +19,7 @@ describe('Completing Todos', () => {
     expect(checkbox).toBeChecked();
     expect(storage.load()).toEqual({
       status: 'ok',
-      todos: [{ id: '1', title: 'Buy milk', completed: true }],
+      todos: [{ id: '1', title: 'Buy milk', completed: true, subtodos: [] }],
     });
 
     await user.click(checkbox);
@@ -25,7 +27,7 @@ describe('Completing Todos', () => {
     expect(checkbox).not.toBeChecked();
     expect(storage.load()).toEqual({
       status: 'ok',
-      todos: [{ id: '1', title: 'Buy milk', completed: false }],
+      todos: [{ id: '1', title: 'Buy milk', completed: false, subtodos: [] }],
     });
   });
 });
@@ -33,8 +35,8 @@ describe('Completing Todos', () => {
 describe('Deleting Todos', () => {
   it('removes a Todo with its labelled delete button', async () => {
     const storage = new InMemoryTodoStorage([
-      { id: '1', title: 'Buy milk', completed: false },
-      { id: '2', title: 'Pay rent', completed: true },
+      { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      { id: '2', title: 'Pay rent', completed: true, subtodos: [] },
     ]);
     await renderApp({ storage });
     const user = userEvent.setup();
@@ -44,7 +46,7 @@ describe('Deleting Todos', () => {
     expect(todoTitles()).toEqual(['Pay rent']);
     expect(storage.load()).toEqual({
       status: 'ok',
-      todos: [{ id: '2', title: 'Pay rent', completed: true }],
+      todos: [{ id: '2', title: 'Pay rent', completed: true, subtodos: [] }],
     });
   });
 });
@@ -53,9 +55,9 @@ describe('Items-left count', () => {
   it('counts Active Todos in a polite live region, with correct pluralisation', async () => {
     await renderApp({
       storage: new InMemoryTodoStorage([
-        { id: '1', title: 'Buy milk', completed: false },
-        { id: '2', title: 'Pay rent', completed: false },
-        { id: '3', title: 'Walk the dog', completed: true },
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+        { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
+        { id: '3', title: 'Walk the dog', completed: true, subtodos: [] },
       ]),
     });
     const user = userEvent.setup();
@@ -72,7 +74,9 @@ describe('Items-left count', () => {
 
   it('updates the count when a Todo is added or deleted', async () => {
     await renderApp({
-      storage: new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]),
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      ]),
     });
     const user = userEvent.setup();
 

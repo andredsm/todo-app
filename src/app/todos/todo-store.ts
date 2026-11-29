@@ -44,7 +44,10 @@ export class TodoStore {
   add(title: string): void {
     const trimmed = title.trim();
     if (!trimmed) return;
-    this.commit([...this.state(), { id: newTodoId(), title: trimmed, completed: false }]);
+    this.commit([
+      ...this.state(),
+      { id: newTodoId(), title: trimmed, completed: false, subtodos: [] },
+    ]);
   }
 
   /**

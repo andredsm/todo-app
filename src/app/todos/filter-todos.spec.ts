@@ -6,9 +6,9 @@ import { InMemoryTodoStorage } from './in-memory-todo-storage';
 
 const seeded = () =>
   new InMemoryTodoStorage([
-    { id: '1', title: 'Buy milk', completed: false },
-    { id: '2', title: 'Pay rent', completed: true },
-    { id: '3', title: 'Walk the dog', completed: false },
+    { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+    { id: '2', title: 'Pay rent', completed: true, subtodos: [] },
+    { id: '3', title: 'Walk the dog', completed: false, subtodos: [] },
   ]);
 
 describe('Filters', () => {
@@ -81,9 +81,9 @@ describe('Filters', () => {
     expect(storage.load()).toEqual({
       status: 'ok',
       todos: [
-        { id: '1', title: 'Buy milk', completed: true },
-        { id: '2', title: 'Pay rent', completed: true },
-        { id: '3', title: 'Walk the dog', completed: false },
+        { id: '1', title: 'Buy milk', completed: true, subtodos: [] },
+        { id: '2', title: 'Pay rent', completed: true, subtodos: [] },
+        { id: '3', title: 'Walk the dog', completed: false, subtodos: [] },
       ],
     });
   });
@@ -125,7 +125,9 @@ describe('Filters', () => {
 describe('Empty Filter messages', () => {
   it('says "No active todos." when every Todo is completed', async () => {
     await renderApp({
-      storage: new InMemoryTodoStorage([{ id: '1', title: 'Pay rent', completed: true }]),
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Pay rent', completed: true, subtodos: [] },
+      ]),
       url: '/active',
     });
 
@@ -135,7 +137,9 @@ describe('Empty Filter messages', () => {
 
   it('says "No completed todos." when no Todo is completed', async () => {
     await renderApp({
-      storage: new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]),
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      ]),
       url: '/completed',
     });
 
@@ -144,7 +148,9 @@ describe('Empty Filter messages', () => {
 
   it('appears as soon as the last matching Todo leaves the Filter', async () => {
     await renderApp({
-      storage: new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]),
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      ]),
       url: '/active',
     });
     const user = userEvent.setup();

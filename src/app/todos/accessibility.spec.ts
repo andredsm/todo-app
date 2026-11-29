@@ -8,8 +8,8 @@ describe('Labelling', () => {
   it('gives every control an accessible name', async () => {
     await renderApp({
       storage: new InMemoryTodoStorage([
-        { id: '1', title: 'Buy milk', completed: false },
-        { id: '2', title: 'Pay rent', completed: true },
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+        { id: '2', title: 'Pay rent', completed: true, subtodos: [] },
       ]),
     });
     const user = userEvent.setup();
@@ -34,7 +34,9 @@ describe('Labelling', () => {
 
   it('announces the items-left count in a polite live region', async () => {
     await renderApp({
-      storage: new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]),
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      ]),
     });
 
     const count = screen.getByRole('status');

@@ -2,8 +2,16 @@ import { LocalStorageTodoStorage } from './local-storage-todo-storage';
 import { Todo } from './todo';
 
 const todos: Todo[] = [
-  { id: 'a', title: 'Walk the dog', completed: false },
-  { id: 'b', title: 'Pay rent', completed: true },
+  {
+    id: 'a',
+    title: 'Plan the trip',
+    completed: false,
+    subtodos: [
+      { id: 'a1', title: 'Book flights', completed: true },
+      { id: 'a2', title: 'Book a hotel', completed: false },
+    ],
+  },
+  { id: 'b', title: 'Pay rent', completed: true, subtodos: [] },
 ];
 
 describe('LocalStorageTodoStorage', () => {
@@ -17,21 +25,84 @@ describe('LocalStorageTodoStorage', () => {
     });
   });
 
-  it('saves { version: 1, todos } under "todos:v1"', () => {
+  it('saves { version: 2, todos } under "todos:v2", with the Subtodos nested', () => {
     new LocalStorageTodoStorage(() => localStorage).save(todos);
 
-    expect(JSON.parse(localStorage.getItem('todos:v1') ?? 'null')).toEqual({ version: 1, todos });
+    expect(JSON.parse(localStorage.getItem('todos:v2') ?? 'null')).toEqual({ version: 2, todos });
   });
 
-  it('restores what was saved', () => {
+  it('restores what was saved, Subtodos included', () => {
     new LocalStorageTodoStorage(() => localStorage).save(todos);
 
     expect(new LocalStorageTodoStorage(() => localStorage).load()).toEqual({ status: 'ok', todos });
   });
 
+  describe('when only the old "todos:v1" list is stored', () => {
+    const v1 = JSON.stringify({
+      version: 1,
+      todos: [
+        { id: 'a', title: 'Walk the dog', completed: false },
+        { id: 'b', title: 'Pay rent', completed: true },
+      ],
+    });
+
+    it('loads the same Todos, each with no Subtodos', () => {
+      localStorage.setItem('todos:v1', v1);
+
+      expect(new LocalStorageTodoStorage(() => localStorage).load()).toEqual({
+        status: 'ok',
+        todos: [
+          { id: 'a', title: 'Walk the dog', completed: false, subtodos: [] },
+          { id: 'b', title: 'Pay rent', completed: true, subtodos: [] },
+        ],
+      });
+    });
+
+    it('writes "todos:v2" on the first save and leaves "todos:v1" byte-for-byte unchanged', () => {
+      localStorage.setItem('todos:v1', v1);
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+
+      storage.load();
+      storage.save(todos);
+
+      expect(JSON.parse(localStorage.getItem('todos:v2') ?? 'null')).toEqual({ version: 2, todos });
+      expect(localStorage.getItem('todos:v1')).toBe(v1);
+      expect(new LocalStorageTodoStorage(() => localStorage).load()).toEqual({
+        status: 'ok',
+        todos,
+      });
+    });
+
+    it('ignores "todos:v1" once "todos:v2" exists', () => {
+      localStorage.setItem('todos:v1', v1);
+      localStorage.setItem('todos:v2', JSON.stringify({ version: 2, todos }));
+
+      expect(new LocalStorageTodoStorage(() => localStorage).load()).toEqual({
+        status: 'ok',
+        todos,
+      });
+    });
+
+    it.each([
+      ['unparseable JSON', '{not json'],
+      ['a wrong version', JSON.stringify({ version: 2, todos: [] })],
+      [
+        'an untrimmed title',
+        JSON.stringify({ version: 1, todos: [{ id: 'a', title: ' x', completed: false }] }),
+      ],
+    ])('reports a corrupt "todos:v1" (%s) as corrupt and leaves it in place', (_, raw) => {
+      localStorage.setItem('todos:v1', raw);
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+
+      expect(storage.load()).toEqual({ status: 'corrupt' });
+      expect(localStorage.getItem('todos:v1')).toBe(raw);
+      expect(localStorage.getItem('todos:v2')).toBeNull();
+    });
+  });
+
   describe('when the stored data is corrupt', () => {
     it('reports unparseable JSON as corrupt', () => {
-      localStorage.setItem('todos:v1', '{not json');
+      localStorage.setItem('todos:v2', '{not json');
 
       expect(new LocalStorageTodoStorage(() => localStorage).load()).toEqual({ status: 'corrupt' });
     });
@@ -39,46 +110,79 @@ describe('LocalStorageTodoStorage', () => {
     it.each([
       ['null', null],
       ['a bare array of Todos', todos],
-      ['todos that is not an array', { version: 1, todos: 'nope' }],
-      ['a Todo without a title', { version: 1, todos: [{ id: 'a', completed: false }] }],
+      ['todos that is not an array', { version: 2, todos: 'nope' }],
+      [
+        'a Todo without a title',
+        { version: 2, todos: [{ id: 'a', completed: false, subtodos: [] }] },
+      ],
       [
         'a Todo with a numeric id',
-        { version: 1, todos: [{ id: 1, title: 'x', completed: false }] },
+        { version: 2, todos: [{ id: 1, title: 'x', completed: false, subtodos: [] }] },
       ],
       [
         'a non-boolean completed',
-        { version: 1, todos: [{ id: 'a', title: 'x', completed: 'no' }] },
+        { version: 2, todos: [{ id: 'a', title: 'x', completed: 'no', subtodos: [] }] },
       ],
-      ['a null Todo', { version: 1, todos: [null] }],
-      ['a blank title', { version: 1, todos: [{ id: 'a', title: '   ', completed: false }] }],
-      ['an empty title', { version: 1, todos: [{ id: 'a', title: '', completed: false }] }],
+      ['a null Todo', { version: 2, todos: [null] }],
+      [
+        'a blank title',
+        { version: 2, todos: [{ id: 'a', title: '   ', completed: false, subtodos: [] }] },
+      ],
+      [
+        'an empty title',
+        { version: 2, todos: [{ id: 'a', title: '', completed: false, subtodos: [] }] },
+      ],
       [
         'an untrimmed title',
-        { version: 1, todos: [{ id: 'a', title: ' Buy milk ', completed: false }] },
+        { version: 2, todos: [{ id: 'a', title: ' Buy milk ', completed: false, subtodos: [] }] },
+      ],
+      [
+        'a Todo without subtodos',
+        { version: 2, todos: [{ id: 'a', title: 'x', completed: false }] },
+      ],
+      [
+        'subtodos that is not an array',
+        { version: 2, todos: [{ id: 'a', title: 'x', completed: false, subtodos: 'nope' }] },
+      ],
+      [
+        'an invalid Subtodo',
+        withSubtodos([{ id: 'a1', title: ' Book flights', completed: false }]),
+      ],
+      ['a null Subtodo', withSubtodos([null])],
+      [
+        'a Subtodo with its own Subtodos',
+        withSubtodos([
+          {
+            id: 'a1',
+            title: 'Book flights',
+            completed: false,
+            subtodos: [{ id: 'a1x', title: 'Pick seats', completed: false }],
+          },
+        ]),
       ],
     ])('reports the wrong shape (%s) as corrupt', (_, value) => {
-      localStorage.setItem('todos:v1', JSON.stringify(value));
+      localStorage.setItem('todos:v2', JSON.stringify(value));
 
       expect(new LocalStorageTodoStorage(() => localStorage).load()).toEqual({ status: 'corrupt' });
     });
 
     it.each([
       ['missing', { todos }],
-      ['2', { version: 2, todos }],
-      ['"1"', { version: '1', todos }],
+      ['1', { version: 1, todos }],
+      ['"2"', { version: '2', todos }],
     ])('reports a wrong version (%s) as corrupt', (_, value) => {
-      localStorage.setItem('todos:v1', JSON.stringify(value));
+      localStorage.setItem('todos:v2', JSON.stringify(value));
 
       expect(new LocalStorageTodoStorage(() => localStorage).load()).toEqual({ status: 'corrupt' });
     });
 
     it('leaves the corrupt data untouched until the first save, which replaces it', () => {
-      localStorage.setItem('todos:v1', '{not json');
+      localStorage.setItem('todos:v2', '{not json');
       const storage = new LocalStorageTodoStorage(() => localStorage);
 
       storage.load();
       storage.load();
-      expect(localStorage.getItem('todos:v1')).toBe('{not json');
+      expect(localStorage.getItem('todos:v2')).toBe('{not json');
 
       storage.save(todos);
       expect(storage.load()).toEqual({ status: 'ok', todos });
@@ -86,14 +190,28 @@ describe('LocalStorageTodoStorage', () => {
   });
 
   describe('onExternalChange', () => {
-    it('calls back with the new Todos when another tab writes "todos:v1"', () => {
+    it('calls back with the new Todos when another tab writes "todos:v2"', () => {
       const storage = new LocalStorageTodoStorage(() => localStorage);
       const callback = vi.fn();
       storage.onExternalChange(callback);
 
-      dispatchStorageEvent('todos:v1', JSON.stringify({ version: 1, todos }));
+      dispatchStorageEvent('todos:v2', JSON.stringify({ version: 2, todos }));
 
       expect(callback).toHaveBeenCalledExactlyOnceWith(todos);
+    });
+
+    it('ignores another tab writing the old "todos:v1"', () => {
+      const storage = new LocalStorageTodoStorage(() => localStorage);
+      const callback = vi.fn();
+      storage.onExternalChange(callback);
+
+      dispatchStorageEvent(
+        'todos:v1',
+        JSON.stringify({ version: 1, todos: [{ id: 'a', title: 'x', completed: false }] }),
+      );
+      dispatchStorageEvent('todos:v1', null);
+
+      expect(callback).not.toHaveBeenCalled();
     });
 
     it('ignores changes to other keys', () => {
@@ -101,7 +219,7 @@ describe('LocalStorageTodoStorage', () => {
       const callback = vi.fn();
       storage.onExternalChange(callback);
 
-      dispatchStorageEvent('something-else', JSON.stringify({ version: 1, todos }));
+      dispatchStorageEvent('something-else', JSON.stringify({ version: 2, todos }));
 
       expect(callback).not.toHaveBeenCalled();
     });
@@ -111,7 +229,7 @@ describe('LocalStorageTodoStorage', () => {
       const callback = vi.fn();
       storage.onExternalChange(callback);
 
-      dispatchStorageEvent('todos:v1', JSON.stringify({ version: 1, todos }), sessionStorage);
+      dispatchStorageEvent('todos:v2', JSON.stringify({ version: 2, todos }), sessionStorage);
 
       expect(callback).not.toHaveBeenCalled();
     });
@@ -122,7 +240,7 @@ describe('LocalStorageTodoStorage', () => {
       const unsubscribe = storage.onExternalChange(callback);
 
       unsubscribe();
-      dispatchStorageEvent('todos:v1', JSON.stringify({ version: 1, todos }));
+      dispatchStorageEvent('todos:v2', JSON.stringify({ version: 2, todos }));
 
       expect(callback).not.toHaveBeenCalled();
     });
@@ -132,7 +250,7 @@ describe('LocalStorageTodoStorage', () => {
       const callback = vi.fn();
       storage.onExternalChange(callback);
 
-      dispatchStorageEvent('todos:v1', null);
+      dispatchStorageEvent('todos:v2', null);
       dispatchStorageEvent(null, null);
 
       expect(callback.mock.calls).toEqual([[[]], [[]]]);
@@ -143,7 +261,7 @@ describe('LocalStorageTodoStorage', () => {
       const callback = vi.fn();
       storage.onExternalChange(callback);
 
-      dispatchStorageEvent('todos:v1', '{not json');
+      dispatchStorageEvent('todos:v2', '{not json');
 
       expect(callback).not.toHaveBeenCalled();
     });
@@ -154,12 +272,18 @@ describe('LocalStorageTodoStorage', () => {
       storage.onExternalChange(callback);
 
       dispatchStorageEvent(
-        'todos:v1',
-        JSON.stringify({ version: 1, todos: [{ id: 'a', title: ' ', completed: false }] }),
+        'todos:v2',
+        JSON.stringify({
+          version: 2,
+          todos: [{ id: 'a', title: ' ', completed: false, subtodos: [] }],
+        }),
       );
       dispatchStorageEvent(
-        'todos:v1',
-        JSON.stringify({ version: 1, todos: [{ id: 'a', title: ' x', completed: false }] }),
+        'todos:v2',
+        JSON.stringify({
+          version: 2,
+          todos: [{ id: 'a', title: ' x', completed: false, subtodos: [] }],
+        }),
       );
 
       expect(callback).not.toHaveBeenCalled();
@@ -208,12 +332,17 @@ describe('LocalStorageTodoStorage', () => {
 
       failNextWrite();
       storage.save([todos[0]]);
-      dispatchStorageEvent('todos:v1', JSON.stringify({ version: 1, todos }));
+      dispatchStorageEvent('todos:v2', JSON.stringify({ version: 2, todos }));
 
       expect(callback).toHaveBeenCalledExactlyOnceWith(todos);
     });
   });
 });
+
+/** A `todos:v2` value with one Todo carrying the given Subtodos. */
+function withSubtodos(subtodos: unknown[]): unknown {
+  return { version: 2, todos: [{ id: 'a', title: 'Plan the trip', completed: false, subtodos }] };
+}
 
 /** What the browser fires in this tab when another tab changes the given Storage. */
 function dispatchStorageEvent(

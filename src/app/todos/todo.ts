@@ -1,11 +1,22 @@
 /** Identifies a Todo; stable for its whole life, even when its title changes. */
 export type TodoId = string;
 
-/** A single thing the user intends to do. Titles are always trimmed and non-empty. */
-export interface Todo {
+/**
+ * A Todo that belongs to another Todo, as one of its parts. Titles are always trimmed and non-empty.
+ * It has no `subtodos` of its own: nesting stops at one level (see ADR 0004).
+ */
+export interface Subtodo {
   readonly id: TodoId;
   readonly title: string;
   readonly completed: boolean;
+}
+
+/**
+ * A top-level Todo: a single thing the user intends to do. Titles are always trimmed and non-empty.
+ * Its Subtodos keep the order they were added in; a Todo with at least one is a Parent Todo.
+ */
+export interface Todo extends Subtodo {
+  readonly subtodos: readonly Subtodo[];
 }
 
 /**

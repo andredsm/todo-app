@@ -7,8 +7,8 @@ import { InMemoryTodoStorage } from './in-memory-todo-storage';
 describe('Mark all', () => {
   it('completes every Todo when any are Active', async () => {
     const storage = new InMemoryTodoStorage([
-      { id: '1', title: 'Buy milk', completed: false },
-      { id: '2', title: 'Pay rent', completed: true },
+      { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      { id: '2', title: 'Pay rent', completed: true, subtodos: [] },
     ]);
     await renderApp({ storage });
     const user = userEvent.setup();
@@ -20,16 +20,16 @@ describe('Mark all', () => {
     expect(storage.load()).toEqual({
       status: 'ok',
       todos: [
-        { id: '1', title: 'Buy milk', completed: true },
-        { id: '2', title: 'Pay rent', completed: true },
+        { id: '1', title: 'Buy milk', completed: true, subtodos: [] },
+        { id: '2', title: 'Pay rent', completed: true, subtodos: [] },
       ],
     });
   });
 
   it('makes every Todo Active again when all are already completed', async () => {
     const storage = new InMemoryTodoStorage([
-      { id: '1', title: 'Buy milk', completed: true },
-      { id: '2', title: 'Pay rent', completed: true },
+      { id: '1', title: 'Buy milk', completed: true, subtodos: [] },
+      { id: '2', title: 'Pay rent', completed: true, subtodos: [] },
     ]);
     await renderApp({ storage });
     const user = userEvent.setup();
@@ -41,8 +41,8 @@ describe('Mark all', () => {
     expect(storage.load()).toEqual({
       status: 'ok',
       todos: [
-        { id: '1', title: 'Buy milk', completed: false },
-        { id: '2', title: 'Pay rent', completed: false },
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+        { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
       ],
     });
   });
@@ -50,8 +50,8 @@ describe('Mark all', () => {
   it('is checked only while every Todo is completed', async () => {
     await renderApp({
       storage: new InMemoryTodoStorage([
-        { id: '1', title: 'Buy milk', completed: true },
-        { id: '2', title: 'Pay rent', completed: false },
+        { id: '1', title: 'Buy milk', completed: true, subtodos: [] },
+        { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
       ]),
     });
     const user = userEvent.setup();
@@ -92,9 +92,9 @@ describe('Mark all', () => {
 describe('Clear completed', () => {
   it('removes every completed Todo and keeps the Active ones', async () => {
     const storage = new InMemoryTodoStorage([
-      { id: '1', title: 'Buy milk', completed: true },
-      { id: '2', title: 'Pay rent', completed: false },
-      { id: '3', title: 'Walk the dog', completed: true },
+      { id: '1', title: 'Buy milk', completed: true, subtodos: [] },
+      { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
+      { id: '3', title: 'Walk the dog', completed: true, subtodos: [] },
     ]);
     await renderApp({ storage });
     const user = userEvent.setup();
@@ -104,13 +104,15 @@ describe('Clear completed', () => {
     expect(todoTitles()).toEqual(['Pay rent']);
     expect(storage.load()).toEqual({
       status: 'ok',
-      todos: [{ id: '2', title: 'Pay rent', completed: false }],
+      todos: [{ id: '2', title: 'Pay rent', completed: false, subtodos: [] }],
     });
   });
 
   it('is shown only while at least one Todo is completed', async () => {
     await renderApp({
-      storage: new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]),
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      ]),
     });
     const user = userEvent.setup();
     expect(screen.queryByRole('button', { name: 'Clear completed' })).not.toBeInTheDocument();
