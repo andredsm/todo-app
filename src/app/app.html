@@ -1,0 +1,30 @@
+<main class="app">
+  <header>
+    <h1>Todos</h1>
+    <input
+      #newTodo
+      class="new-todo"
+      type="text"
+      aria-label="New todo"
+      placeholder="What needs to be done?"
+      autocomplete="off"
+      (keydown.enter)="addTodo(newTodo)"
+    />
+  </header>
+  @if (store.hasTodos()) {
+    <div class="toggle-all">
+      <input
+        id="toggle-all"
+        type="checkbox"
+        [checked]="store.allCompleted()"
+        (change)="store.toggleAll()"
+      />
+      <label for="toggle-all">Mark all as completed</label>
+    </div>
+  }
+  <app-todo-list />
+  @if (store.hasTodos()) {
+    <app-todo-footer />
+  }
+  <router-outlet />
+</main>
