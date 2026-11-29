@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { FILTER_DEFINITIONS, Filter } from './filter';
-import { Todo, TodoId, newTodoId } from './todo';
+import { Subtodo, Todo, TodoId, newTodoId } from './todo';
 import { TODO_STORAGE } from './todo-storage';
 
 /**
@@ -52,7 +52,7 @@ export class TodoStore {
 
   /**
    * Appends a new Active Subtodo to the Todo `parentId`. Blank or whitespace-only titles are
-   * ignored, as is a parent that no longer exists.
+   * ignored, as is a parent that no longer exists. A Completed parent becomes Active again.
    */
   addSubtodo(parentId: TodoId, title: string): void {
     const trimmed = title.trim();
@@ -60,7 +60,7 @@ export class TodoStore {
     const subtodo = { id: newTodoId(), title: trimmed, completed: false };
     this.commit(
       this.state().map((todo) =>
-        todo.id === parentId ? { ...todo, subtodos: [...todo.subtodos, subtodo] } : todo,
+        todo.id === parentId ? withSubtodos(todo, [...todo.subtodos, subtodo]) : todo,
       ),
     );
   }
@@ -79,10 +79,19 @@ export class TodoStore {
     this.commit(this.state().map((todo) => (todo.id === id ? { ...todo, title: trimmed } : todo)));
   }
 
-  /** Flips a Todo between Active and Completed. */
+  /** Flips a Todo or Subtodo between Active and Completed. */
   toggle(id: TodoId): void {
     this.commit(
-      this.state().map((todo) => (todo.id === id ? { ...todo, completed: !todo.completed } : todo)),
+      this.state().map((todo) => {
+        if (todo.id === id) return withCompleted(todo, !todo.completed);
+        if (!todo.subtodos.some((subtodo) => subtodo.id === id)) return todo;
+        return withSubtodos(
+          todo,
+          todo.subtodos.map((subtodo) =>
+            subtodo.id === id ? { ...subtodo, completed: !subtodo.completed } : subtodo,
+          ),
+        );
+      }),
     );
   }
 
@@ -111,4 +120,28 @@ export class TodoStore {
     const result = this.storage.load();
     return result.status === 'ok' ? result.todos : [];
   }
+}
+
+/*
+ * The completion invariant (ADR 0004): a Parent Todo is Completed exactly when all its Subtodos are.
+ * Every command that changes a Subtodo, or a parent with Subtodos, builds the new Todo through one of
+ * these two functions, so the invariant is enforced here and nowhere else.
+ */
+
+/**
+ * `todo` with its Subtodos replaced by `subtodos`, its state derived from theirs. With no Subtodos
+ * left it keeps its current state.
+ */
+function withSubtodos(todo: Todo, subtodos: readonly Subtodo[]): Todo {
+  if (subtodos.length === 0) return { ...todo, subtodos };
+  return { ...todo, subtodos, completed: subtodos.every((subtodo) => subtodo.completed) };
+}
+
+/** `todo` set to Completed or Active, together with all its Subtodos. */
+function withCompleted(todo: Todo, completed: boolean): Todo {
+  return {
+    ...todo,
+    completed,
+    subtodos: todo.subtodos.map((subtodo) => ({ ...subtodo, completed })),
+  };
 }
