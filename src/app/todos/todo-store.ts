@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { FILTER_DEFINITIONS, Filter } from './filter';
-import { Todo, TodoId } from './todo';
+import { Todo, TodoId, newTodoId } from './todo';
 import { TODO_STORAGE } from './todo-storage';
 
 /**
@@ -44,7 +44,7 @@ export class TodoStore {
   add(title: string): void {
     const trimmed = title.trim();
     if (!trimmed) return;
-    this.commit([...this.state(), { id: crypto.randomUUID(), title: trimmed, completed: false }]);
+    this.commit([...this.state(), { id: newTodoId(), title: trimmed, completed: false }]);
   }
 
   /**
