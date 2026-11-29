@@ -1,9 +1,9 @@
-<!-- Checked on rows() too: a row being edited stays even if another tab deleted every Todo. -->
-@if (rows().length > 0) {
+<!-- Checked on the shown rows too: a held row stays even if another tab deleted every Todo. -->
+@if (held.rows().length > 0) {
   <ul class="todo-list" aria-label="Todos">
-    @for (todo of rows(); track todo.id) {
+    @for (todo of held.rows(); track todo.id) {
       <li>
-        <app-todo-row [todo]="todo" (editingChange)="setEditing(todo.id, $event)" />
+        <app-todo-with-subtodos [todo]="todo" (heldChange)="held.setHeld(todo.id, $event)" />
       </li>
     }
   </ul>

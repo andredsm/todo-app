@@ -24,7 +24,7 @@ describe('Starting with corrupt stored data', () => {
     expect(todoTitles()).toEqual(['Buy milk']);
     expect(storage.load()).toEqual({
       status: 'ok',
-      todos: [{ id: expect.any(String), title: 'Buy milk', completed: false }],
+      todos: [{ id: expect.any(String), title: 'Buy milk', completed: false, subtodos: [] }],
     });
   });
 });

@@ -1,25 +1,19 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FILTER_DEFINITIONS } from './filter';
+import { heldRows } from './keep-held-rows';
 import { injectRouteFilter } from './route-filter';
-import { Todo, TodoId } from './todo';
-import { TodoRow } from './todo-row';
 import { TodoStore } from './todo-store';
+import { TodoWithSubtodos } from './todo-with-subtodos';
 
 /**
- * The Todos shown under the current Filter, one TodoRow each, or the Filter's empty message
- * when Todos exist but none match. Also owns the edit-conflict policy: a row being edited
- * stays on screen even if another tab deletes its Todo or moves it out of the Filter.
+ * The top-level Todos shown under the current Filter, one TodoWithSubtodos each, or the Filter's
+ * empty message when Todos exist but none match. Also owns the edit-conflict policy: a row with input in
+ * progress (an edit draft, here or in a Subtodo, or an open "add subtodo" field) stays on screen
+ * even if another tab deletes its Todo or moves it out of the Filter.
  */
 @Component({
   selector: 'app-todo-list',
-  imports: [TodoRow],
+  imports: [TodoWithSubtodos],
   templateUrl: './todo-list.html',
   styleUrl: './todo-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,41 +22,14 @@ export class TodoList {
   protected readonly store = inject(TodoStore);
   private readonly filter = injectRouteFilter();
 
-  /** The Todos shown under the current Filter. */
-  private readonly visibleTodos = computed(() => this.store.filtered(this.filter()));
   /** Shown when Todos exist but none match the current Filter. */
   protected readonly emptyMessage = computed(() => FILTER_DEFINITIONS[this.filter()].emptyMessage);
 
-  /** The id of the Todo whose row is in edit mode, if any. */
-  private readonly editingId = signal<TodoId | null>(null);
-
   /**
-   * The rows to show: the visible Todos, plus the row being edited if its Todo left them
-   * (e.g. another tab deleted it), kept at its last position so the draft stays open.
-   * Saving a draft for a deleted Todo is then discarded by the store.
+   * The rows to show: the Todos under the current Filter, plus any held row whose Todo left them
+   * (e.g. another tab deleted it, or it no longer matches the Filter), kept at its last position so
+   * its input stays open. Saving a draft for a deleted Todo is then discarded by the store.
+   * A row is held while its TodoWithSubtodos reports input in progress (see its `heldChange`).
    */
-  protected readonly rows = linkedSignal<
-    { todos: readonly Todo[]; editingId: TodoId | null },
-    readonly Todo[]
-  >({
-    source: () => ({ todos: this.visibleTodos(), editingId: this.editingId() }),
-    computation: ({ todos, editingId }, previous) =>
-      keepEditedRow(todos, editingId, previous?.value ?? []),
-  });
-
-  protected setEditing(id: TodoId, editing: boolean): void {
-    if (editing) this.editingId.set(id);
-    else if (this.editingId() === id) this.editingId.set(null);
-  }
-}
-
-function keepEditedRow(
-  todos: readonly Todo[],
-  editingId: TodoId | null,
-  previousRows: readonly Todo[],
-): readonly Todo[] {
-  if (editingId === null || todos.some((todo) => todo.id === editingId)) return todos;
-  const index = previousRows.findIndex((todo) => todo.id === editingId);
-  if (index === -1) return todos;
-  return [...todos.slice(0, index), previousRows[index], ...todos.slice(index)];
+  protected readonly held = heldRows(() => this.store.filtered(this.filter()));
 }

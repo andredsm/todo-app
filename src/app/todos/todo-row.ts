@@ -11,12 +11,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Todo } from './todo';
+import { TodoFields } from './todo';
 import { TodoStore } from './todo-store';
 
 /**
- * One row of the Todo list: completion checkbox, title, edit and delete buttons, or the
- * edit field while editing. Edit mode and the draft title are local UI state; changes go
+ * One row of the Todo list, for a Todo or a Subtodo: completion checkbox, title, projected
+ * extra controls, edit and delete buttons, or the edit field while editing. Edit mode and the draft title are local UI state; changes go
  * through TodoStore commands.
  */
 @Component({
@@ -27,7 +27,7 @@ import { TodoStore } from './todo-store';
   host: { '[class.completed]': 'todo().completed' },
 })
 export class TodoRow {
-  readonly todo = input.required<Todo>();
+  readonly todo = input.required<TodoFields>();
   protected readonly store = inject(TodoStore);
   private readonly injector = inject(Injector);
 

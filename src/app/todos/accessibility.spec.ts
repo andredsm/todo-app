@@ -8,8 +8,8 @@ describe('Labelling', () => {
   it('gives every control an accessible name', async () => {
     await renderApp({
       storage: new InMemoryTodoStorage([
-        { id: '1', title: 'Buy milk', completed: false },
-        { id: '2', title: 'Pay rent', completed: true },
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+        { id: '2', title: 'Pay rent', completed: true, subtodos: [] },
       ]),
     });
     const user = userEvent.setup();
@@ -34,7 +34,9 @@ describe('Labelling', () => {
 
   it('announces the items-left count in a polite live region', async () => {
     await renderApp({
-      storage: new InMemoryTodoStorage([{ id: '1', title: 'Buy milk', completed: false }]),
+      storage: new InMemoryTodoStorage([
+        { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      ]),
     });
 
     const count = screen.getByRole('status');
@@ -61,7 +63,9 @@ describe('Keyboard walkthrough', () => {
     await user.keyboard(' ');
     expect(screen.getByRole('checkbox', { name: 'Toggle Buy milk' })).toBeChecked();
 
-    // Edit: Tab to the Edit button, press Enter, type, save with Enter.
+    // Edit: Tab past "add subtodo" to the Edit button, press Enter, type, save with Enter.
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Add subtodo to Buy milk' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Edit Buy milk' })).toHaveFocus();
     await user.keyboard('{Enter}');

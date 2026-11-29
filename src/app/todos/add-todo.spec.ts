@@ -53,7 +53,9 @@ describe('Adding Todos', () => {
 
     expect(storage.load()).toEqual({
       status: 'ok',
-      todos: [{ id: expect.stringMatching(UUID), title: 'Buy milk', completed: false }],
+      todos: [
+        { id: expect.stringMatching(UUID), title: 'Buy milk', completed: false, subtodos: [] },
+      ],
     });
   });
 
@@ -80,8 +82,8 @@ describe('Adding Todos', () => {
 
   it('restores saved Todos on load', async () => {
     const storage = new InMemoryTodoStorage([
-      { id: '1', title: 'Walk the dog', completed: false },
-      { id: '2', title: 'Pay rent', completed: true },
+      { id: '1', title: 'Walk the dog', completed: false, subtodos: [] },
+      { id: '2', title: 'Pay rent', completed: true, subtodos: [] },
     ]);
 
     await renderApp({ storage });

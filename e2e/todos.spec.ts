@@ -83,3 +83,37 @@ test('Todos, their completed state and the Filter survive a reload', async ({ pa
   await filterLink(page, 'All').click();
   await expect(todoTitles(page)).toHaveText(['Buy milk', 'Pay rent']);
 });
+
+test('completing every Subtodo completes the parent, and it all survives a reload', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await addTodos(page, 'Plan the trip');
+  await page.getByRole('button', { name: 'Add subtodo to Plan the trip' }).click();
+  const subtodoField = page.getByRole('textbox', { name: 'Add a subtodo' });
+  for (const title of ['Book flights', 'Book a hotel']) {
+    await subtodoField.fill(title);
+    await subtodoField.press('Enter');
+  }
+  const subtodos = page
+    .getByRole('list', { name: 'Subtodos of Plan the trip' })
+    .getByRole('listitem');
+  await expect(subtodos).toHaveText(['Book flights', 'Book a hotel']);
+
+  await page.getByRole('checkbox', { name: 'Toggle Book flights' }).check();
+  await expect(page.getByRole('checkbox', { name: 'Toggle Plan the trip' })).not.toBeChecked();
+  await page.getByRole('checkbox', { name: 'Toggle Book a hotel' }).check();
+
+  await expect(page.getByRole('checkbox', { name: 'Toggle Plan the trip' })).toBeChecked();
+  await expect(page.getByLabel('2 of 2 subtodos completed')).toHaveText('2/2');
+  await expect(page.getByRole('status')).toHaveText('0 items left');
+
+  await page.reload();
+
+  await expect(subtodos).toHaveText(['Book flights', 'Book a hotel']);
+  await expect(page.getByRole('checkbox', { name: 'Toggle Plan the trip' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Toggle Book flights' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Toggle Book a hotel' })).toBeChecked();
+  await expect(page.getByLabel('2 of 2 subtodos completed')).toHaveText('2/2');
+  await expect(page.getByRole('status')).toHaveText('0 items left');
+});

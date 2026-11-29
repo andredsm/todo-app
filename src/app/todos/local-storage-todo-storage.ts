@@ -1,16 +1,25 @@
 import { InMemoryTodoStorage } from './in-memory-todo-storage';
-import { Todo } from './todo';
+import { Subtodo, Todo, TodoFields } from './todo';
 import { TodoLoadResult, TodoStorage } from './todo-storage';
 
-const KEY = 'todos:v1';
+const KEY = 'todos:v2';
+/** The flat format before Subtodos. Read once to migrate, never written or removed (see ADR 0005). */
+const V1_KEY = 'todos:v1';
 
 interface StoredTodos {
-  readonly version: 1;
+  readonly version: 2;
   readonly todos: readonly Todo[];
 }
 
+interface StoredTodosV1 {
+  readonly version: 1;
+  readonly todos: readonly TodoFields[];
+}
+
 /**
- * Production adapter: keeps Todos in localStorage as `{ version: 1, todos }` under `todos:v1`.
+ * Production adapter: keeps Todos in localStorage as `{ version: 2, todos }` under `todos:v2`,
+ * each Todo carrying its Subtodos nested (see ADR 0005). While `todos:v2` is absent, a list stored
+ * by the previous version under `todos:v1` is loaded instead, each Todo with no Subtodos.
  *
  * If localStorage cannot be used at all (getting it or reading it throws, e.g. blocked storage or
  * private mode), it silently switches to memory for the rest of the session. A failing write
@@ -29,14 +38,23 @@ export class LocalStorageTodoStorage implements TodoStorage {
     if (this.fallback) return this.fallback.load();
     if (this.unwritten) return { status: 'ok', todos: this.unwritten };
     let raw: string | null;
+    let rawV1: string | null = null;
     try {
-      raw = this.getStorage().getItem(KEY);
+      const storage = this.getStorage();
+      raw = storage.getItem(KEY);
+      if (raw === null) rawV1 = storage.getItem(V1_KEY);
     } catch {
       return this.fallBackToMemory().load();
     }
-    if (raw === null) return { status: 'ok', todos: [] };
-    const stored = parse(raw);
-    return isStoredTodos(stored) ? { status: 'ok', todos: stored.todos } : { status: 'corrupt' };
+    if (raw !== null) {
+      const stored = parse(raw);
+      return isStoredTodos(stored) ? { status: 'ok', todos: stored.todos } : { status: 'corrupt' };
+    }
+    if (rawV1 === null) return { status: 'ok', todos: [] };
+    const storedV1 = parse(rawV1);
+    return isStoredTodosV1(storedV1)
+      ? { status: 'ok', todos: storedV1.todos.map((todo) => ({ ...todo, subtodos: [] })) }
+      : { status: 'corrupt' };
   }
 
   save(todos: readonly Todo[]): void {
@@ -47,7 +65,7 @@ export class LocalStorageTodoStorage implements TodoStorage {
     } catch {
       return this.fallBackToMemory().save(todos);
     }
-    const stored: StoredTodos = { version: 1, todos };
+    const stored: StoredTodos = { version: 2, todos };
     try {
       storage.setItem(KEY, JSON.stringify(stored));
       this.unwritten = null;
@@ -104,13 +122,38 @@ function parse(raw: string): unknown {
 function isStoredTodos(value: unknown): value is StoredTodos {
   return (
     isRecord(value) &&
-    value['version'] === 1 &&
+    value['version'] === 2 &&
     Array.isArray(value['todos']) &&
     value['todos'].every(isTodo)
   );
 }
 
+function isStoredTodosV1(value: unknown): value is StoredTodosV1 {
+  return (
+    isRecord(value) &&
+    value['version'] === 1 &&
+    Array.isArray(value['todos']) &&
+    value['todos'].every(hasTodoFields)
+  );
+}
+
 function isTodo(value: unknown): value is Todo {
+  return (
+    hasTodoFields(value) && Array.isArray(value['subtodos']) && value['subtodos'].every(isSubtodo)
+  );
+}
+
+/** A Subtodo has no Subtodos of its own: a non-empty `subtodos` was not written by this app. */
+function isSubtodo(value: unknown): value is Subtodo {
+  return (
+    hasTodoFields(value) &&
+    (value['subtodos'] === undefined ||
+      (Array.isArray(value['subtodos']) && value['subtodos'].length === 0))
+  );
+}
+
+/** The fields every Todo and Subtodo shares: a string id, a valid title and a boolean `completed`. */
+function hasTodoFields(value: unknown): value is Record<string, unknown> & TodoFields {
   return (
     isRecord(value) &&
     typeof value['id'] === 'string' &&

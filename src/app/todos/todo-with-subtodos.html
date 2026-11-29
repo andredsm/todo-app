@@ -1,0 +1,42 @@
+<app-todo-row [todo]="todo()" [(editing)]="editing">
+  @if (todo().subtodos.length > 0) {
+    <span
+      class="progress"
+      role="img"
+      [attr.aria-label]="completedCount() + ' of ' + todo().subtodos.length + ' subtodos completed'"
+      >{{ completedCount() }}/{{ todo().subtodos.length }}</span
+    >
+  }
+  <button
+    #addSubtodoButton
+    class="add-subtodo"
+    type="button"
+    [attr.aria-label]="'Add subtodo to ' + todo().title"
+    (click)="openField()"
+  >
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+  </button>
+</app-todo-row>
+@if (adding()) {
+  <input
+    #subtodoField
+    class="subtodo-field"
+    type="text"
+    placeholder="Add a subtodo"
+    aria-label="Add a subtodo"
+    autocomplete="off"
+    (keydown.enter)="$event.preventDefault(); addSubtodo(subtodoField)"
+    (keydown.escape)="closeField()"
+  />
+}
+@if (subtodoRows.rows().length > 0) {
+  <ul class="subtodo-list" [attr.aria-label]="'Subtodos of ' + todo().title">
+    @for (subtodo of subtodoRows.rows(); track subtodo.id) {
+      <li>
+        <app-todo-row [todo]="subtodo" (editingChange)="subtodoRows.setHeld(subtodo.id, $event)" />
+      </li>
+    }
+  </ul>
+}

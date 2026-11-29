@@ -7,7 +7,7 @@ import { Todo } from './todo';
 
 describe('Editing Todos', () => {
   it('enters edit mode on double-click with a focused, pre-filled field', async () => {
-    await renderWith([{ id: '1', title: 'Buy milk', completed: false }]);
+    await renderWith([{ id: '1', title: 'Buy milk', completed: false, subtodos: [] }]);
     const user = userEvent.setup();
 
     await user.dblClick(screen.getByText('Buy milk'));
@@ -18,8 +18,8 @@ describe('Editing Todos', () => {
 
   it('saves the trimmed title on Enter and persists it', async () => {
     const storage = await renderWith([
-      { id: '1', title: 'Buy milk', completed: true },
-      { id: '2', title: 'Pay rent', completed: false },
+      { id: '1', title: 'Buy milk', completed: true, subtodos: [] },
+      { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
     ]);
     const user = userEvent.setup();
 
@@ -32,14 +32,16 @@ describe('Editing Todos', () => {
     expect(storage.load()).toEqual({
       status: 'ok',
       todos: [
-        { id: '1', title: 'Buy oat milk', completed: true },
-        { id: '2', title: 'Pay rent', completed: false },
+        { id: '1', title: 'Buy oat milk', completed: true, subtodos: [] },
+        { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
       ],
     });
   });
 
   it('saves the title when the field loses focus', async () => {
-    const storage = await renderWith([{ id: '1', title: 'Buy milk', completed: false }]);
+    const storage = await renderWith([
+      { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+    ]);
     const user = userEvent.setup();
 
     await user.dblClick(screen.getByText('Buy milk'));
@@ -50,12 +52,14 @@ describe('Editing Todos', () => {
     expect(todoTitles()).toEqual(['Buy milk and eggs']);
     expect(storage.load()).toEqual({
       status: 'ok',
-      todos: [{ id: '1', title: 'Buy milk and eggs', completed: false }],
+      todos: [{ id: '1', title: 'Buy milk and eggs', completed: false, subtodos: [] }],
     });
   });
 
   it('cancels on Escape, restoring the original title', async () => {
-    const storage = await renderWith([{ id: '1', title: 'Buy milk', completed: false }]);
+    const storage = await renderWith([
+      { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+    ]);
     const user = userEvent.setup();
 
     await user.dblClick(screen.getByText('Buy milk'));
@@ -65,7 +69,7 @@ describe('Editing Todos', () => {
     expect(todoTitles()).toEqual(['Buy milk']);
     expect(storage.load()).toEqual({
       status: 'ok',
-      todos: [{ id: '1', title: 'Buy milk', completed: false }],
+      todos: [{ id: '1', title: 'Buy milk', completed: false, subtodos: [] }],
     });
   });
 
@@ -74,8 +78,8 @@ describe('Editing Todos', () => {
     ['blur', '   {Tab}'],
   ])('deletes the Todo when a blank title is saved by %s', async (_, keys) => {
     const storage = await renderWith([
-      { id: '1', title: 'Buy milk', completed: false },
-      { id: '2', title: 'Pay rent', completed: false },
+      { id: '1', title: 'Buy milk', completed: false, subtodos: [] },
+      { id: '2', title: 'Pay rent', completed: false, subtodos: [] },
     ]);
     const user = userEvent.setup();
 
@@ -86,12 +90,12 @@ describe('Editing Todos', () => {
     expect(todoTitles()).toEqual(['Pay rent']);
     expect(storage.load()).toEqual({
       status: 'ok',
-      todos: [{ id: '2', title: 'Pay rent', completed: false }],
+      todos: [{ id: '2', title: 'Pay rent', completed: false, subtodos: [] }],
     });
   });
 
   it('can be started from the keyboard with the edit button', async () => {
-    await renderWith([{ id: '1', title: 'Buy milk', completed: false }]);
+    await renderWith([{ id: '1', title: 'Buy milk', completed: false, subtodos: [] }]);
     const user = userEvent.setup();
 
     screen.getByRole('button', { name: 'Edit Buy milk' }).focus();
@@ -102,7 +106,7 @@ describe('Editing Todos', () => {
   });
 
   it('returns focus to the edit button after saving or cancelling with the keyboard', async () => {
-    await renderWith([{ id: '1', title: 'Buy milk', completed: false }]);
+    await renderWith([{ id: '1', title: 'Buy milk', completed: false, subtodos: [] }]);
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Edit Buy milk' }));
